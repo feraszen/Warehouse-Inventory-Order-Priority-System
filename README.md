@@ -212,8 +212,8 @@ mvn clean verify
 mvn test -Dtest=OrderItemsIntegrationTest
 ```
 
-The verified run after upgrading to Spring Boot 3.5.16 at commit `53b53cb76fe290a69ca713ddef74b1d9adb06b2e` passed the Java suite and the MySQL-backed Postman/Newman collection, and packaged the JAR:
-[GitHub Actions evidence](https://github.com/feraszen/Warehouse-Inventory-Order-Priority-System/actions/runs/47611026631).
+The verified run for the error-handling fixes at commit `9112a331254b2d2cb5613e2028a3ba890835367c` passed **94 Java tests** and **41 Postman/Newman assertions across 30 requests**, with no failures, and packaged the JAR on Spring Boot 3.5.16:
+[GitHub Actions evidence](https://github.com/feraszen/Warehouse-Inventory-Order-Priority-System/actions/runs/47672185986).
 
 The suite now contains **94 Java tests**; the Postman collection contains **30 requests and 41 assertions**. Consult each run's reports for its actual totals.
 
@@ -236,9 +236,9 @@ Passing tests do not establish 100% code coverage, browser end-to-end coverage, 
 
 ## Postman API verification
 
-The local Postman Runner result supplied by the student on December 6, 2026 showed **37 passed assertions, 0 failed, 0 skipped and 0 errors** for the 26-request collection. This is a reported local run, separate from the automated CI results below.
+The latest local Postman Runner screenshot supplied by the student on December 6, 2026 showed **41 passed assertions, 0 failed, 0 skipped and 0 errors** for the updated 30-request collection. It explicitly showed HTTP 400 for malformed JSON, a nonnumeric product ID and a missing sort parameter, and HTTP 409 for duplicate customer email. This is local verification reported through the screenshot, separate from the automated CI run.
 
-The collection now includes four additional regression checks for malformed JSON, nonnumeric IDs, a missing sort parameter and duplicate customer email. Earlier local results below refer to the original 26-request collection.
+The collection includes four regression checks for malformed JSON, nonnumeric IDs, a missing sort parameter and duplicate customer email. The earlier 26-request version passed 37 assertions; the latest local and CI checks cover the expanded collection.
 
 The reusable collection is [postman/Warehouse-API.postman_collection.json](postman/Warehouse-API.postman_collection.json). Import it into Postman, start the local application, and run the entire collection in order. Its default baseUrl is `http://localhost:8083`. It creates one customer, three products, four orders with items and four BST insertions, and leaves those test records in the selected database.
 
