@@ -34,9 +34,11 @@ Static files are under `src/main/resources/static/`: `index.html`, `css/style.cs
 | Order | Generated Long id, LocalDate orderDate, Integer priorityLevel (1–10), customer, orderItems |
 | OrderItem | Generated Long id, Integer quantity (at least 1), product, order |
 
+Although the assignment specifies `double` for product prices, this implementation uses `BigDecimal` to represent decimal monetary values accurately and avoid binary floating-point rounding errors. Prices are mapped to a database column with precision 10 and scale 2, and compared using `BigDecimal.compareTo()` within the manual Insertion Sort algorithm. Using `compareTo()` compares two values; it does not delegate sorting to a built-in sorting algorithm. This is an intentional implementation choice that differs from the field type specified in the assignment.
+
 Customer → Orders, Order → OrderItems and Product → OrderItems are one-to-many relationships. Each child has the corresponding many-to-one reference.
 
-Price uses `BigDecimal` to represent decimal money values, rather than the `double` type listed in the assignment. Integer wrappers allow explicit missing-value validation. These are implementation choices, not a claim of literal field-type equivalence to the brief.
+Integer wrappers allow explicit missing-value validation.
 
 Creating an order resolves the customer and products from the database, converts request items into OrderItem entities, and persists the order and items in one transaction. Missing resources fail the request. The current implementation does not automatically reduce stock or reject quantities above available stock.
 
