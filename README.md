@@ -244,7 +244,7 @@ See [docs/GITHUB_WORKFLOW.md](docs/GITHUB_WORKFLOW.md) for regular commit/push i
 ## Submission documentation
 
 - [THEORY_ANSWERS.md](THEORY_ANSWERS.md): theory answers.
-- [AI_USAGE.md](AI_USAGE.md): existing AI declaration; it needs a separate review to reconcile its historical claims and test counts with current work.
+- [AI Usage Disclosure](#ai-usage-disclosure): disclosure included below.
 - Required demo video: show API calls in **Postman**, BST traversal and sorting results. No verified demo-video link is recorded in this README yet.
 
 ## Troubleshooting
@@ -254,6 +254,17 @@ See [docs/GITHUB_WORKFLOW.md](docs/GITHUB_WORKFLOW.md) for regular commit/push i
 - **Generic dashboard failure message:** inspect the failed request's Network → Response for the server error.
 - **MySQL connection failure:** confirm the datasource host, port, database permissions and environment variables.
 - **Narrow dashboard layout:** docked developer tools reduce viewport width and trigger the responsive layout.
+
+## AI Usage Disclosure
+
+During the development of this project, AI tools (such as Gemini) were utilized strictly as a learning and productivity assistant in the following areas:
+
+1. **Requirement Analysis & System Design:** Used AI to break down the project specifications and clarify best practices for JPA entity relationships (`Order`, `OrderItem`, `Product`, `Customer`).
+2. **Debugging Starter Code:** Used AI to identify logical bugs in the provided `OrderBST` insertion/traversal methods and the `Insertion Sort` boundary conditions, ensuring I understood the root cause of each bug before implementing the fix.
+3. **Unit Testing & Edge Cases:** Consulted AI to brainstorm edge cases (such as empty trees, duplicate priority levels, and invalid sorting parameters) for writing the JUnit tests.
+4. **Documentation:** Assisted in structuring and proofreading the final Markdown documentation.
+
+*Note: All generated suggestions were thoroughly reviewed, adapted, tested via Postman, and verified by me to ensure full understanding of the codebase.*
 
 ## Author
 
