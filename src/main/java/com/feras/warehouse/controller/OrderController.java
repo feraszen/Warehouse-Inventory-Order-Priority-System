@@ -1,6 +1,7 @@
 package com.feras.warehouse.controller;
 
 import com.feras.warehouse.dto.OrderRequestDTO;
+import com.feras.warehouse.entity.Customer;
 import com.feras.warehouse.entity.Order;
 import com.feras.warehouse.service.OrderService;
 import com.feras.warehouse.service.PriorityTreeService;
@@ -22,13 +23,23 @@ public class OrderController {
     private final PriorityTreeService priorityTreeService;
 
     @PostMapping
-    public ResponseEntity<Order> createOrder(@Valid @RequestBody OrderRequestDTO request) {
+    public ResponseEntity<Order> createOrder(
+            @Valid @RequestBody OrderRequestDTO request) {
+
         Order order = new Order();
+
         order.setPriorityLevel(request.getPriorityLevel());
 
-        // The OrderService will handle customer and order items validation
+        Customer customer = new Customer();
+        customer.setId(request.getCustomerId());
+
+        order.setCustomer(customer);
+
         Order created = orderService.createOrder(order);
-        return ResponseEntity.status(HttpStatus.CREATED).body(created);
+
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(created);
     }
 
     @GetMapping
@@ -41,11 +52,12 @@ public class OrderController {
         return ResponseEntity.ok(orderService.getOrderById(id));
     }
 
-    // BST Endpoints
-
     @PostMapping("/add-to-priority-tree")
-    public ResponseEntity<Order> addOrderToPriorityTree(@RequestParam Long orderId) {
+    public ResponseEntity<Order> addOrderToPriorityTree(
+            @RequestParam Long orderId) {
+
         Order order = priorityTreeService.addOrderToPriorityTree(orderId);
+
         return ResponseEntity.ok(order);
     }
 
@@ -56,15 +68,23 @@ public class OrderController {
 
     @GetMapping("/priority/highest")
     public ResponseEntity<Order> getHighestPriority() {
-        Optional<Order> highest = priorityTreeService.getHighestPriority();
-        return highest.map(ResponseEntity::ok)
+
+        Optional<Order> highest =
+                priorityTreeService.getHighestPriority();
+
+        return highest
+                .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
     @GetMapping("/priority/lowest")
     public ResponseEntity<Order> getLowestPriority() {
-        Optional<Order> lowest = priorityTreeService.getLowestPriority();
-        return lowest.map(ResponseEntity::ok)
+
+        Optional<Order> lowest =
+                priorityTreeService.getLowestPriority();
+
+        return lowest
+                .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 }

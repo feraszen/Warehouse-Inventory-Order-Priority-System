@@ -27,19 +27,33 @@ public class OrderService {
     private final OrderItemRepository orderItemRepository;
 
     public Order createOrder(Order order) {
-        // Validate customer exists
+
+        if (order.getCustomer() == null || order.getCustomer().getId() == null) {
+            throw new IllegalArgumentException("Customer ID is required");
+        }
+
         Customer customer = customerRepository.findById(order.getCustomer().getId())
-                .orElseThrow(() -> new ResourceNotFoundException("Customer not found with id: " + order.getCustomer().getId()));
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Customer not found with id: " + order.getCustomer().getId()));
 
-        // Set the managed customer entity
         order.setCustomer(customer);
-        order.setOrderDate(LocalDate.now());
 
-        // Validate and set order items
+        if (order.getOrderDate() == null) {
+            order.setOrderDate(LocalDate.now());
+        }
+
         if (order.getOrderItems() != null && !order.getOrderItems().isEmpty()) {
+
             for (OrderItem item : order.getOrderItems()) {
+
+                if (item.getProduct() == null || item.getProduct().getId() == null) {
+                    throw new IllegalArgumentException("Product ID is required");
+                }
+
                 Product product = productRepository.findById(item.getProduct().getId())
-                        .orElseThrow(() -> new ResourceNotFoundException("Product not found with id: " + item.getProduct().getId()));
+                        .orElseThrow(() -> new ResourceNotFoundException(
+                                "Product not found with id: " + item.getProduct().getId()));
+
                 item.setProduct(product);
                 item.setOrder(order);
             }
@@ -54,7 +68,8 @@ public class OrderService {
 
     public Order getOrderById(Long id) {
         return orderRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Order not found with id: " + id));
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Order not found with id: " + id));
     }
 
     public void deleteOrder(Long id) {
