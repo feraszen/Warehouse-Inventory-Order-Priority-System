@@ -6,7 +6,7 @@ Spring Boot backend for warehouse products, customers and orders. Order priority
 
 ## Stack and architecture
 
-- Java 17 target, Spring Boot 3.2.5, Maven.
+- Java 17 target, Spring Boot 3.5.16, Maven.
 - Spring Data JPA / Hibernate and MySQL for local application data.
 - H2 for the order-items integration tests.
 - Jakarta Validation, Lombok, JUnit 5, Mockito and MockMvc.
@@ -212,8 +212,10 @@ mvn clean verify
 mvn test -Dtest=OrderItemsIntegrationTest
 ```
 
-The verified run at commit `a7dcd723e4c9fb9a4822fbd398748be7e87b8461` passed **84 tests**, with zero failures, errors or skipped tests, and packaged the JAR:
-[GitHub Actions evidence](https://github.com/feraszen/Warehouse-Inventory-Order-Priority-System/actions/runs/47607535472).
+The verified run after upgrading to Spring Boot 3.5.16 at commit `53b53cb76fe290a69ca713ddef74b1d9adb06b2e` passed the Java suite and the MySQL-backed Postman/Newman collection, and packaged the JAR:
+[GitHub Actions evidence](https://github.com/feraszen/Warehouse-Inventory-Order-Priority-System/actions/runs/47611026631).
+
+The suite contains **84 Java tests**; the Postman collection contains **26 requests and 37 assertions**. Consult each run's reports for its actual totals.
 
 | Test class | Count | Scope |
 | --- | ---: | --- |
@@ -258,6 +260,19 @@ See [docs/GITHUB_WORKFLOW.md](docs/GITHUB_WORKFLOW.md) for regular commit/push i
 - [THEORY_ANSWERS.md](THEORY_ANSWERS.md): theory answers.
 - [AI Usage Disclosure](#ai-usage-disclosure): disclosure included below.
 - Required demo video: show API calls in **Postman**, BST traversal and sorting results. No verified demo-video link is recorded in this README yet.
+
+## Demo preparation checkpoint
+
+The walkthrough reached successful order creation and retrieval with items, product sorting, and BST inorder results `[2, 5, 5, 8]`. This records the preparation shown in Postman; it does not claim that a completed video has been submitted.
+
+Remaining walkthrough steps:
+1. Show highest priority 8 and lowest priority 2 if not yet captured.
+2. Send **Reject zero quantity** and show expected HTTP 400 plus a passing test.
+3. Send **Reject missing product** and show expected HTTP 404 plus a passing test.
+4. Record the conclusion, save the video, and check its audio and readable responses.
+5. Add the final demo-video link once available.
+
+On resuming, start MySQL if needed and run `mvn spring-boot:run`. SQL data remains after application restart, but BST contents are in memory and must be added again before demonstrating tree results. Saved Postman collection variables may still refer to existing database IDs.
 
 ## Troubleshooting
 
