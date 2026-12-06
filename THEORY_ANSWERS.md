@@ -1,308 +1,144 @@
 # Theory Answers
 
-This document answers the theoretical questions about the data structures and algorithms implemented in this project.
+These answers address the eleven application theory questions in the final project brief and describe the implemented manual BST and Insertion Sort.
 
----
+Let **n** be the number of stored orders or products, as appropriate, and **h** the BST height. Complexity refers to the in-memory algorithms, excluding database access and HTTP serialization.
 
-## Binary Search Tree (BST)
+## Binary Search Tree
 
-### 1. Inorder Traversal
+### 1. Why does inorder traversal return sorted results?
 
-**What is inorder traversal and what does it produce in a BST?**
+The tree stores lower priorities in the left subtree and higher or equal priorities in the right subtree. Inorder visits **left subtree → current node → right subtree**. Therefore it visits every smaller value before the current value, and every larger or equal value afterward. Applying this rule recursively produces a nondecreasing sequence, including duplicate priorities.
 
-Inorder traversal visits nodes in the order: **Left → Root → Right**. 
+For example, inserting priorities `5, 2, 8, 5` produces inorder priorities `2, 5, 5, 8`. In this project, a larger number means higher priority: 10 is highest and 1 is lowest.
 
-In a properly constructed BST where:
-- Left subtree contains values **less than** the node
-- Right subtree contains values **greater than or equal to** the node
+Traversal visits every node once: **O(n) time**. The returned list occupies O(n) space, and recursion uses O(h) stack space.
 
-Inorder traversal produces a **sorted sequence in ascending order**.
+### 2. What happens when inserting 1, 2, 3, 4, 5?
 
-In this project's `OrderBST`, the inorder traversal returns orders sorted from **lowest priority (1) to highest priority (10)**. This is because lower priorities go left and higher/duplicate priorities go right, so the leftmost node has the minimum priority and the rightmost has the maximum.
+Each new value is larger than the previous ones, so it follows right links to the end:
 
-### 2. Worst Case Time Complexity
+```text
+1
+ \
+  2
+   \
+    3
+     \
+      4
+       \
+        5
+```
 
-**What is the worst-case time complexity for BST operations?**
+The tree becomes a chain rather than a branching structure. Its height is proportional to its node count. Inserting the next larger value or finding the maximum takes O(n) time. Building a chain of n distinct increasing values takes O(n²) total insertion time.
 
-| Operation | Worst Case | Condition |
-|-----------|------------|-----------|
-| Insert | **O(n)** | Tree degenerates to a linked list (all insertions on one side) |
-| Search | **O(n)** | Tree is completely unbalanced |
-| Find Min/Max | **O(n)** | Tree is a linear chain |
-| Inorder Traversal | **O(n)** | Always visits all nodes |
+The example uses five valid priorities. Actual priorities are limited to 1–10, so an indefinitely increasing sequence of distinct priorities is not possible in this system. However, repeated equal priorities can also create a chain. Inorder remains O(n) because it must visit all nodes regardless of shape.
 
-**When does worst case occur?**
-- Inserting already sorted data (e.g., priorities 1, 2, 3, 4, 5... creates a right-skewed tree)
-- Inserting reverse sorted data (creates left-skewed tree)
-- Any insertion pattern that creates a linear structure instead of a balanced tree
+### 3. What is the difference between average and worst-case complexity?
 
-In this project, if orders arrive with strictly increasing or decreasing priority levels, the BST becomes a linked list, degrading all operations to O(n).
+Insertion, search and finding the minimum/maximum follow a root-to-node path and take **O(h)** time.
 
-### 3. Average Case Time Complexity
+| Operation | Classical random BST model | Worst case in this unbalanced implementation |
+| --- | --- | --- |
+| Insert | Expected O(log n) | O(n) |
+| Search | Expected O(log n) | O(n) |
+| Find highest / lowest | Expected O(log n) | O(n) |
+| Inorder traversal | O(n) | O(n) |
 
-**What is the average-case time complexity for BST operations?**
+The classical expected O(log n) result assumes distinct keys inserted in a uniformly random order. Random insertion does not guarantee a balanced tree for every input. The worst-case shape is a chain, where h is proportional to n.
 
-| Operation | Average Case |
-|-----------|--------------|
-| Insert | **O(log n)** |
-| Search | **O(log n)** |
-| Find Min/Max | **O(log n)** |
-| Inorder Traversal | **O(n)** |
+**Important for this project:** priorities have only ten possible values and equal priorities are stored as separate nodes. The distinct-key random-permutation assumption does not apply to this workload. Many duplicate priorities can make long paths even if orders arrive randomly. Therefore O(log n) is not a guaranteed or established average for this application's actual data. The reliable statement for this implementation is **O(h), with O(n) worst case**.
 
-**Why O(log n) on average?**
-For randomly distributed insertions, the expected height of a BST is approximately **1.39 × log₂(n)** (or ~2.77 × ln(n)). This assumes all insertion permutations are equally likely. The tree remains roughly balanced with high probability.
+A search can stop early when it finds a matching priority; not every search necessarily traverses the full height. Calling findHighest or findLowest on an empty tree returns an empty Optional.
 
-### 4. Duplicate Insertion Strategy
+### 4. Where are duplicate priorities placed, and why?
 
-**How does this BST handle duplicate priority values?**
+**This project chooses to insert equal priorities into the right subtree.** The assignment asks for a consistent duplicate policy and an explanation; it does not mandate the right side.
 
-**Strategy: Duplicates go to the RIGHT subtree.**
+The insertion rule is:
 
 ```java
-// In OrderBST.insertRecursive():
 if (newPriority < currentPriority) {
-    // Lower priority → LEFT
     current.setLeft(insertRecursive(current.getLeft(), order));
 } else {
-    // Higher priority OR DUPLICATE → RIGHT
     current.setRight(insertRecursive(current.getRight(), order));
 }
 ```
 
-**Rationale:**
-- Consistent with requirement: "Duplicate priorities → RIGHT"
-- Maintains BST property: left < root ≤ right
-- Inorder traversal still produces correct sorted order (duplicates appear consecutively)
-- Simpler than storing counts or lists at nodes
+This preserves the invariant **left < node ≤ right**, keeps every order rather than discarding duplicate priorities, and lets inorder return equal values consecutively. Choosing the left side consistently would also be a possible design, using a different invariant.
 
-**Trade-offs:**
-- Increases tree height slightly (worst case: all same priority = linked list)
-- Search finds only the first occurrence (could be modified to find all)
+The tradeoff is that duplicates can increase height substantially: n equal priorities form a right chain. Search by priority returns one matching order, not all orders with that priority. Different orders sharing a priority are valid; repeatedly inserting the same order ID is a separate issue, and the current insertion API does not prevent that.
 
-### 5. Tree Balancing Issues
-
-**What are the balancing issues with a basic BST?**
-
-A basic BST has **no self-balancing mechanism**. Problems include:
-
-1. **Height Degeneration**: Sequential insertions create O(n) height
-2. **No Rebalancing**: No rotations or restructuring after insert/delete
-3. **Performance Unpredictability**: Same operations can be O(log n) or O(n) depending on insertion order
-
-**Impact on this project:**
-- If orders come in priority order (1, 2, 3...), tree becomes right-skewed
-- Search/insert degrades to linear scan
-- No automatic recovery
-
-**Solutions (for future improvement):**
-| Approach | Description | Complexity |
-|----------|-------------|------------|
-| **AVL Tree** | Height-balanced, strict balance factor ≤ 1 | O(log n) guaranteed |
-| **Red-Black Tree** | Color-based balancing, relaxed balance | O(log n) guaranteed |
-| **Splay Tree** | Moves accessed nodes to root | Amortized O(log n) |
-| **Treap** | BST + heap priorities (randomized) | Expected O(log n) |
-
----
+A future design could store a list of orders at each distinct-priority node. Balancing or changing the duplicate representation would be an additional improvement, not a feature of the current implementation.
 
 ## Sorting Algorithm
 
-### 1. Algorithm Explanation
+### 5. How does the sorting algorithm work? Give a small example.
 
-**Which sorting algorithm was implemented and how does it work?**
+The project uses **Insertion Sort**, one of the algorithms allowed by the brief. It grows a sorted prefix of the list.
 
-**Insertion Sort** was implemented in `ProductSortService`.
+For product prices `[30, 10, 20]`:
 
-**How Insertion Sort works:**
-1. Start with the second element (index 1)
-2. Compare current element with elements to its left
-3. Shift larger elements one position right
-4. Insert current element in the correct position
-5. Repeat for all elements
+1. Treat the first price, `30`, as an already sorted prefix.
+2. Take `10`. Compare it with `30`, shift `30` one position right, and insert `10` at the beginning: `[10, 30, 20]`.
+3. Take `20`. Shift `30` right. Since `10 <= 20`, stop shifting and insert after `10`: `[10, 20, 30]`.
 
-**Pseudocode:**
-```
-for i = 1 to n-1:
-    current = array[i]
-    j = i - 1
-    while j >= 0 and array[j] > current:
-        array[j + 1] = array[j]  // Shift right
-        j = j - 1
-    array[j + 1] = current       // Insert
-```
+The implementation starts at index 1, compares with index i − 1 and moves left while preceding values are greater than the current value. It uses BigDecimal.compareTo for prices and Integer.compareTo for stock. Comparison methods are not sorting algorithms; the element movements and ordering are implemented manually.
 
-**In this project:**
-- Two variants: `sortByPrice()` and `sortByStock()`
-- Uses `BigDecimal.compareTo()` and `Integer.compareTo()` for comparisons
-- Creates a copy of the input list (non-mutating)
-- Manual shifting using `List.set(index, element)`
+Stock sorting uses the same procedure with stock values. Since equal values are not shifted past the current item, the sort is stable. The HTTP endpoints return ascending order; descending methods also exist internally.
 
-### 2. Complexity Analysis
+### 6. What is the time complexity?
 
-| Case | Time Complexity | Space Complexity |
-|------|-----------------|------------------|
-| Best | **O(n)** | O(1) auxiliary (O(n) for copy) |
-| Average | **O(n²)** | O(1) auxiliary |
-| Worst | **O(n²)** | O(1) auxiliary |
+| Case | Time | Reason |
+| --- | --- | --- |
+| Best | O(n) | Already sorted input; no element shifts are needed |
+| Average | O(n²) | Under a random ordering of distinct values, many preceding elements must move |
+| Worst | O(n²) | Reverse-sorted distinct values require the maximum number of shifts |
 
-**When does each case occur?**
-- **Best O(n)**: Already sorted array - inner loop never executes
-- **Worst O(n²)**: Reverse sorted - every element shifts to beginning
-- **Average O(n²)**: Random order - ~n²/4 comparisons and shifts
+The number of shifts equals the number of inversions in the input. Thus the sorting phase takes O(n + inversions) time on the ArrayList used here.
 
-**Space Complexity Note:**
-- Algorithm itself: O(1) auxiliary (in-place on the copied array)
-- This implementation: O(n) for the defensive copy of the input list
+The loop needs **O(1)** extra space on its working list. However, ProductSortService first copies the input into a new ArrayList to avoid modifying the original, so **the complete implementation uses O(n) additional space** in every case.
 
-### 3. Advantages
+### 7. When does Insertion Sort perform well?
 
-**Why Insertion Sort for this project?**
+It is useful for small lists and lists with few inversions. For already sorted input it runs in O(n); with only a few out-of-order elements, relatively few shifts are needed. It is also simple to implement and stable.
 
-1. **Simple Implementation**: Easy to understand, debug, and verify correctness
-2. **Stable Sort**: Maintains relative order of equal elements (important for products with same price/stock)
-3. **Adaptive**: O(n) on nearly sorted data (common in real inventory updates)
-4. **Low Overhead**: No recursion, minimal memory allocation
-5. **In-Place Friendly**: Works well on arrays/lists without extra structures
-6. **Efficient for Small n**: Product catalogs typically have < 1000 items
-7. **Online Algorithm**: Can sort as items arrive (streaming capability)
+“Nearly sorted” is not an unconditional O(n) guarantee: the cost depends on the number of inversions. The current API sorts an entire retrieved list; it does not implement a streaming or incremental update interface.
 
-### 4. Limitations
+### 8. Is it suitable for very large datasets?
 
-**What are the limitations of Insertion Sort?**
+Usually not for a large, arbitrarily ordered collection. Quadratic time means doubling input size can roughly quadruple sorting work in comparable average/worst-case conditions. This implementation also loads all products and creates another list, which increases memory use.
 
-1. **Quadratic Time**: O(n²) makes it impractical for large datasets (> 10,000 items)
-2. **Not Cache-Optimal**: Poor memory access patterns compared to quicksort/mergesort
-3. **No Parallelism**: Inherently sequential algorithm
-4. **Shifting Overhead**: Array/List shifting is expensive vs. pointer manipulation
-
-**When would we need a better algorithm?**
-- Product catalog grows beyond ~5,000 items
-- Frequent full re-sorts required
-- Real-time sorting latency requirements
-- Consider: Merge Sort (stable, O(n log n)), Timsort (Java's built-in, hybrid)
-
----
+There is no universal product-count threshold: acceptable performance depends on hardware, ordering, frequency and latency requirements. For production-scale persisted data, indexed SQL ordering and pagination may be more appropriate. For large in-memory lists, an O(n log n) algorithm could be considered outside this assignment's manual-algorithm restrictions.
 
 ## System Design
 
-### 1. Why BST Was Used
+### 9. Why sort in the application instead of the database?
 
-**Why choose a Binary Search Tree for order prioritization?**
+For this assignment, application sorting demonstrates the required manual algorithm and makes its comparisons, shifts and complexity visible. It can also sort computed fields or data combined from different sources after retrieval. Sorting a small collection already in memory can be reasonable.
 
-**Requirements Fit:**
-- Need **ordered access** by priority (min, max, sorted traversal)
-- Need **dynamic insertion** (orders arrive over time)
-- Need **search by exact priority** level
-- Manual implementation required (no TreeSet/PriorityQueue)
+This is a tradeoff, not a claim that application Insertion Sort is faster than SQL. The current product service retrieves all products and then sorts them. With a large SQL dataset, an ORDER BY query, suitable indexes and pagination can avoid loading every row into the application. The database's query plan and the amount of data transferred matter.
 
-**BST Advantages for This Use Case:**
-| Need | BST Solution |
-|------|--------------|
-| Get highest priority | Rightmost node - O(h) |
-| Get lowest priority | Leftmost node - O(h) |
-| Sorted priority list | Inorder traversal - O(n) |
-| Insert new order | BST insert - O(h) |
-| Search by priority | BST search - O(h) |
-| Range queries | Subtree traversal |
+The brief requires manual sorting and specifically excludes Collections.sort() and Stream.sorted(). The implementation does not delegate ordering to another built-in sort. Replacing it with database sorting would bypass the algorithm demonstration required here.
 
-**Why not alternatives?**
-- **Array/List + Sort**: O(n log n) per sort, not incremental
-- **Heap/PriorityQueue**: No efficient search, no sorted traversal
-- **HashMap**: No ordering
-- **Linked List**: O(n) for everything
+### 10. What is one advantage of using a BST in this system?
 
-### 2. Why Manual Sorting Implementation
+The same structure supports inserting orders, retrieving orders in priority order, and finding the highest and lowest numeric priorities without sorting the entire collection after every insertion.
 
-**Why implement Insertion Sort manually instead of using Collections.sort()?**
+Highest follows right links, lowest follows left links, and both take O(h). Inorder returns all n entries in O(n). This makes the relationship between the priority ordering rule and the operations easy to demonstrate.
 
-**Project Requirements:**
-> "DO NOT USE: Collections.sort(), Arrays.sort(), Stream.sorted(), TreeSet, TreeMap, PriorityQueue, Any built-in tree data structure, Any library that bypasses BST implementation requirements"
+These advantages depend on the tree shape. A heap would offer a different set of tradeoffs: it supports efficient access to an extreme but does not directly provide sorted traversal of all entries.
 
-**Educational Value:**
-1. **Understanding Fundamentals**: Demonstrates how sorting actually works
-2. **Algorithm Analysis**: Can analyze and explain exact complexity
-3. **Customization**: Easy to modify comparison logic, add logging, etc.
-4. **No Black Boxes**: Full visibility into every comparison and swap
+### 11. What is one limitation of the current design?
 
-**Practical Benefits in This Project:**
-- Stable sort preserves insertion order for equal prices/stock
-- Non-mutating (creates copy) prevents side effects
-- Easy to add descending variants
-- Works with any `Comparable` field
+The main algorithmic limitation is that **the BST does not rebalance itself**. Sorted insertion or many equal priorities can create long paths, making insertion and min/max retrieval O(n) in the worst case. Recursive operations can also exhaust the call stack on a sufficiently deep tree.
 
-### 3. Design Tradeoffs
+Additional limitations of the implementation are:
 
-**What tradeoffs were made in the system design?**
+- The shared tree is kept in memory and is lost on restart; SQL orders remain, but tree membership is not automatically reconstructed.
+- Adding an order to the tree is a separate API operation, not automatic on order creation.
+- Concurrent tree modifications are not synchronized.
+- Repeatedly adding the same order ID can create duplicate tree entries.
+- There is no individual-node deletion operation; clear removes the entire tree.
 
-| Decision | Tradeoff | Rationale |
-|----------|----------|-----------|
-| **Unbalanced BST** | Simple but O(n) worst case | Meets requirements; balancing adds complexity |
-| **Recursive BST ops** | Stack overflow risk for deep trees | Cleaner code; n < 1000 in practice |
-| **Insertion Sort** | O(n²) but stable and simple | Catalog size small; stability matters |
-| **Defensive copying** | Extra O(n) space | Prevents mutation bugs; safer API |
-| **Service-layer BST** | Single shared tree instance | Simple; not thread-safe (single-user demo) |
-| **Lazy JPA loading** | N+1 query risk | Standard practice; can optimize with fetch joins |
-
-**Notable Technical Debt:**
-- `PriorityTreeService` uses a single `OrderBST` instance (not thread-safe)
-- No persistence for BST state (lost on restart)
-- `loadAllOrdersFromDatabase()` must be called manually
-- No delete from BST (only insert/clear)
-
-### 4. Future Scalability Improvements
-
-**How would you scale this system for production use?**
-
-**Data Structures:**
-1. **Replace BST with balanced tree** (AVL/Red-Black) or **Skip List**
-2. **Add priority queue** (heap) for O(1) max-priority access alongside BST
-3. **Consider B+ Tree** for disk-based storage at scale
-
-**Architecture:**
-1. **Thread Safety**: Use `ConcurrentSkipListMap` or synchronized BST wrapper
-2. **Persistence**: Store BST structure or rebuild from DB on startup
-3. **Caching**: Redis for product catalog, BST state
-4. **Database Indexes**: Add indexes on `priority_level`, `order_date`
-
-**API Enhancements:**
-1. **Pagination**: `Pageable` for large result sets
-2. **Filtering**: Priority range queries, date ranges
-3. **Batch Operations**: Bulk insert orders
-4. **WebSocket**: Real-time priority updates
-
-**Monitoring:**
-1. **Metrics**: Tree height, operation latency, rebalance frequency
-2. **Health Checks**: BST integrity validation
-3. **Alerting**: Degraded performance detection
-
-**Testing:**
-1. **Property-based tests**: BST invariants
-2. **Load tests**: Concurrent insert/search
-3. **Chaos tests**: Restart recovery, data consistency
-
----
-
-## Summary
-
-This project demonstrates:
-- **BST fundamentals**: Manual implementation with proper ordering rules
-- **Sorting fundamentals**: Insertion Sort with stability guarantees
-- **Spring Boot best practices**: Layered architecture, validation, exception handling
-- **Testing discipline**: Unit tests for data structures, services, controllers, validation
-
-The implementations prioritize **correctness and clarity** over performance optimization, suitable for the educational context and expected data volumes.
-
-## Required worked sorting example
-
-For prices `[30, 10, 20]`, Insertion Sort grows a sorted prefix:
-
-1. Start with `[30]` as the sorted prefix.
-2. Take `10`. Shift `30` right, then insert `10`: `[10, 30, 20]`.
-3. Take `20`. Shift `30` right. Since `10 <= 20`, stop and insert after `10`: `[10, 20, 30]`.
-
-Stock sorting uses exactly the same steps with stock values. Equal values are not shifted past each other, so the sort is stable. Best time is O(n); average and worst time are O(n²). This implementation copies the input, so total additional space is O(n), although the sorting loop itself needs O(1) extra space.
-
-## Why sort in the application instead of the database?
-
-In this assignment, application sorting demonstrates the required manual algorithm and lets us inspect each comparison and movement. It can also sort computed values or data combined from multiple sources after retrieval, and is reasonable for small collections already in memory. This implementation retrieves all products before sorting.
-
-Database `ORDER BY` is generally preferable for large persisted datasets, especially with suitable indexes and pagination: it avoids transferring all rows just to produce a small sorted page. Application sorting is an educational design choice here, not a claim that Insertion Sort outperforms SQL sorting. A production design would weigh data volume, indexes, memory, network transfer and query plans.
+Possible future improvements include grouping equal-priority orders at one node, balancing distinct-key nodes, validating duplicate IDs, synchronizing access, and rebuilding membership on startup. These are proposals and are not claimed as completed features.
