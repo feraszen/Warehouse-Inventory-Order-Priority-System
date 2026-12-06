@@ -109,7 +109,7 @@ The dashboard uses the page's origin for API requests, so it follows the host an
 | GET | /orders/priority/highest | Highest numeric priority |
 | GET | /orders/priority/lowest | Lowest numeric priority |
 
-Successful creation returns 201; successful reads return 200; successful product/customer deletion returns 204. Request validation errors return 400. Missing resources normally return 404; the current priority-tree insertion service uses IllegalArgumentException for a missing order, which maps to 400. Highest/lowest on an empty tree returns 404.
+Successful creation returns 201; successful reads return 200; successful product/customer deletion returns 204. Request validation errors return 400. Missing resources normally return 404; the current priority-tree insertion service uses IllegalArgumentException for a missing order, which maps to 400. Duplicate database constraints, including a customer email already in use, return 409. Malformed/missing JSON, invalid parameter types and missing required query parameters return 400. Spring MVC statuses such as 404, 405 (with Allow header) and 415 are preserved. Unexpected 500 responses use a generic message; exception details are logged only on the server. Highest/lowest on an empty tree returns 404.
 
 ## Try the API in Postman or Bash
 
@@ -215,7 +215,7 @@ mvn test -Dtest=OrderItemsIntegrationTest
 The verified run after upgrading to Spring Boot 3.5.16 at commit `53b53cb76fe290a69ca713ddef74b1d9adb06b2e` passed the Java suite and the MySQL-backed Postman/Newman collection, and packaged the JAR:
 [GitHub Actions evidence](https://github.com/feraszen/Warehouse-Inventory-Order-Priority-System/actions/runs/47611026631).
 
-The suite contains **84 Java tests**; the Postman collection contains **26 requests and 37 assertions**. Consult each run's reports for its actual totals.
+The suite now contains **94 Java tests**; the Postman collection contains **30 requests and 41 assertions**. Consult each run's reports for its actual totals.
 
 | Test class | Count | Scope |
 | --- | ---: | --- |
@@ -226,8 +226,9 @@ The suite contains **84 Java tests**; the Postman collection contains **26 reque
 | ProductControllerTest | 9 | MockMvc controller slice with mocked service |
 | OrderControllerTest | 10 | MockMvc controller slice with mocked services |
 | ValidationTest | 19 | Validation constraints |
-| OrderItemsIntegrationTest | 3 | Real service/JPA/H2 persistence and HTTP JSON |
-| **Total** | **84** | |
+| OrderItemsIntegrationTest | 4 | Real service/JPA/H2 persistence and HTTP JSON |
+| GlobalExceptionHandlerTest | 9 | Invalid requests, framework statuses and sanitized 500 responses |
+| **Total** | **94** | |
 
 The integration tests verify saved item quantities and foreign keys, separate GET requests, finite JSON through orders/products/customers, invalid nested input, and no partial order when a product is missing. H2 is configured by the integration test itself; a local MySQL server is not required for this suite.
 
@@ -236,6 +237,8 @@ Passing tests do not establish 100% code coverage, browser end-to-end coverage, 
 ## Postman API verification
 
 The local Postman Runner result supplied by the student on December 6, 2026 showed **37 passed assertions, 0 failed, 0 skipped and 0 errors** for the 26-request collection. This is a reported local run, separate from the automated CI results below.
+
+The collection now includes four additional regression checks for malformed JSON, nonnumeric IDs, a missing sort parameter and duplicate customer email. Earlier local results below refer to the original 26-request collection.
 
 The reusable collection is [postman/Warehouse-API.postman_collection.json](postman/Warehouse-API.postman_collection.json). Import it into Postman, start the local application, and run the entire collection in order. Its default baseUrl is `http://localhost:8083`. It creates one customer, three products, four orders with items and four BST insertions, and leaves those test records in the selected database.
 

@@ -107,4 +107,14 @@ class OrderItemsIntegrationTest {
         assertThat(orders.count()).isZero();
         assertThat(items.count()).isZero();
     }
+    @Test
+    void duplicateCustomerEmailReturnsConflictWithoutSqlDetails() throws Exception {
+        mvc.perform(post("/customers").contentType(MediaType.APPLICATION_JSON)
+            .content("{\"name\":\"Duplicate\",\"email\":\"integration@example.com\"}"))
+            .andExpect(status().isConflict())
+            .andExpect(jsonPath("$.status").value(409))
+            .andExpect(jsonPath("$.message").value("Data conflicts with an existing record or database constraint"));
+        assertThat(customers.count()).isEqualTo(1);
+    }
+
 }
