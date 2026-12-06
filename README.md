@@ -1,441 +1,260 @@
 # Warehouse Inventory & Order Priority System
 
-## Project Overview
+[![CI Pipeline](https://github.com/feraszen/Warehouse-Inventory-Order-Priority-System/actions/workflows/maven.yml/badge.svg)](https://github.com/feraszen/Warehouse-Inventory-Order-Priority-System/actions/workflows/maven.yml)
 
-This is a Spring Boot application that implements a warehouse inventory management system with order prioritization using a custom Binary Search Tree (BST) implementation and manual Insertion Sort algorithm. The project demonstrates core data structures and algorithms concepts while following professional Spring Boot architecture patterns.
+Spring Boot backend for warehouse products, customers and orders. Order priority is managed with a manually implemented Binary Search Tree (BST); products are sorted using manual Insertion Sort. A static dashboard is included as an additional interface.
 
-## Features
+## Stack and architecture
 
-- **Product Management**: Full CRUD operations for products with price and stock tracking
-- **Customer Management**: Customer registration and management with email validation
-- **Order Management**: Order creation with priority levels (1-10) and order items
-- **Priority Queue via BST**: Custom Binary Search Tree implementation for order prioritization
-- **Manual Sorting**: Insertion Sort implementation for product sorting by price and stock
-- **RESTful API**: Complete REST endpoints for all entities
-- **Validation**: Comprehensive Jakarta Validation on all entities
-- **Exception Handling**: Global exception handler with proper HTTP status codes
-- **Testing**: Full JUnit 5 + Mockito test coverage
-- **CI/CD**: GitHub Actions pipeline for automated builds and tests
+- Java 17 target, Spring Boot 3.2.5, Maven.
+- Spring Data JPA / Hibernate and MySQL for local application data.
+- H2 for the order-items integration tests.
+- Jakarta Validation, Lombok, JUnit 5, Mockito and MockMvc.
+- GitHub Actions for continuous integration (CI). The workflow does not deploy the application.
 
-## Technologies Used
+| Package | Responsibility |
+| --- | --- |
+| `controller` | HTTP routing, request validation and responses |
+| `service` | Business logic, transactions and repository integration |
+| `repository` | Four Spring Data `JpaRepository` interfaces |
+| `entity` | Product, Customer, Order and OrderItem JPA mappings |
+| `dto` | OrderRequestDTO and OrderItemRequestDTO |
+| `datastructures` | Manual BST and product sorting |
+| `config` | Registration of data-structure beans |
+| `exception` | Structured error responses |
 
-- **Java 17**
-- **Spring Boot 3.2.5**
-- **Spring Data JPA / Hibernate**
-- **MySQL** (production) / **H2** (testing)
-- **Maven** for dependency management
-- **Lombok** for boilerplate reduction
-- **Jakarta Validation** (Bean Validation)
-- **JUnit 5** + **Mockito** for testing
-- **GitHub Actions** for CI/CD
+Static files are under `src/main/resources/static/`: `index.html`, `css/style.css` and `js/app.js`.
 
-## Project Architecture
+## Entities and relationships
 
-```
-com.feras.warehouse
-├── controller          # REST API endpoints (thin controllers)
-├── service             # Business logic layer
-├── repository          # Data access layer (JpaRepository)
-├── entity              # JPA entities with relationships
-├── datastructures      # Custom BST and Sorting implementations
-├── dto                 # Data Transfer Objects
-├── exception           # Custom exceptions and global handler
-├── config              # Spring configuration (bean registration)
-├── validation          # Validation tests
-└── WarehouseInventoryOrderPrioritySystemApplication.java
-```
+| Entity | Fields |
+| --- | --- |
+| Product | Generated Long id, String name, BigDecimal price, Integer stock |
+| Customer | Generated Long id, String name, unique String email |
+| Order | Generated Long id, LocalDate orderDate, Integer priorityLevel (1–10), customer, orderItems |
+| OrderItem | Generated Long id, Integer quantity (at least 1), product, order |
 
-### Layer Responsibilities
+Customer → Orders, Order → OrderItems and Product → OrderItems are one-to-many relationships. Each child has the corresponding many-to-one reference.
 
-| Layer | Responsibility |
-|-------|----------------|
-| Controller | HTTP request/response handling, validation delegation |
-| Service | Business logic, transaction management, data structure operations |
-| Repository | Database operations via Spring Data JPA |
-| Entity | JPA mappings, relationships, validation constraints |
-| DataStructures | Manual BST and Insertion Sort implementations |
+Price uses `BigDecimal` to represent decimal money values, rather than the `double` type listed in the assignment. Integer wrappers allow explicit missing-value validation. These are implementation choices, not a claim of literal field-type equivalence to the brief.
 
-## Database Design
+Creating an order resolves the customer and products from the database, converts request items into OrderItem entities, and persists the order and items in one transaction. Missing resources fail the request. The current implementation does not automatically reduce stock or reject quantities above available stock.
 
-### Entity Relationship Diagram
+### JSON representation
 
-```
-┌─────────────┐       ┌─────────────┐       ┌─────────────┐       ┌─────────────┐
-│   Customer  │       │    Order    │       │  OrderItem  │       │   Product   │
-├─────────────┤       ├─────────────┤       ├─────────────┤       ├─────────────┤
-│ id (PK)     │◄──────│ customer_id │       │ order_id    │       │ id (PK)     │
-│ name        │       │ id (PK)     │◄──────│ product_id  │──────►│ name        │
-│ email (UK)  │       │ orderDate   │       │ id (PK)     │       │ price       │
-└─────────────┘       │ priority    │       │ quantity    │       │ stock       │
-                      └─────────────┘       └─────────────┘       └─────────────┘
-                             │
-                    ┌────────┴────────┐
-                    │   @OneToMany    │
-                    │   @ManyToOne     │
-                    └─────────────────┘
-```
+Order responses include their items and each item's product. To prevent recursive JSON:
+- Order does not serialize its customer back-reference.
+- OrderItem does not serialize its order back-reference.
+- Product does not serialize its inverse orderItems collection.
 
-### JPA Relationships
+These serialization rules do not remove the database relationships. Customer responses can include their orders.
 
-| Relationship | Type | Mapping |
-|--------------|------|---------|
-| Customer → Orders | OneToMany | `mappedBy = "customer"`, cascade ALL, orphanRemoval |
-| Order → Customer | ManyToOne | `@JoinColumn(name = "customer_id")` |
-| Order → OrderItems | OneToMany | `mappedBy = "order"`, cascade ALL, orphanRemoval |
-| OrderItem → Order | ManyToOne | `@JoinColumn(name = "order_id")` |
-| Product → OrderItems | OneToMany | `mappedBy = "product"`, cascade ALL, orphanRemoval |
-| OrderItem → Product | ManyToOne | `@JoinColumn(name = "product_id")` |
+## Run locally
 
-## Binary Search Tree Design
+Use JDK 17 for consistency with CI, Maven and a reachable MySQL instance. The local configuration currently uses MySQL on port **3308** and HTTP on port **8083**. If MySQL listens on 3306 on your computer, override the datasource URL accordingly.
 
-### OrderNode
-- Contains: `Order order`, `OrderNode left`, `OrderNode right`
-
-### OrderBST Operations
-
-| Operation | Description | Time Complexity |
-|-----------|-------------|-----------------|
-| `insert(Order)` | Adds order based on priority | O(h) avg, O(n) worst |
-| `inorder()` | Returns orders sorted ascending | O(n) |
-| `findHighest()` | Returns max priority order | O(h) |
-| `findLowest()` | Returns min priority order | O(h) |
-| `search(int)` | Finds order by exact priority | O(h) |
-
-### BST Ordering Rules
-```
-Lower priority (1) → LEFT subtree
-Higher priority (10) → RIGHT subtree
-Duplicate priorities → RIGHT subtree (per requirements)
-```
-
-### Inorder Traversal Result
-Returns orders from **lowest priority to highest priority** (ascending order).
-
-## Sorting Algorithm Design
-
-### Insertion Sort Implementation
-
-**Algorithm Choice**: Insertion Sort
-- **Time Complexity**: O(n²) worst/average, O(n) best (already sorted)
-- **Space Complexity**: O(1) auxiliary
-- **Stable**: Yes - maintains relative order of equal elements
-
-### ProductSortService Methods
-
-| Method | Description |
-|--------|-------------|
-| `sortByPrice(List<Product>)` | Ascending by price |
-| `sortByStock(List<Product>)` | Ascending by stock |
-| `sortByPriceDescending(List<Product>)` | Descending by price |
-| `sortByStockDescending(List<Product>)` | Descending by stock |
-
-**Implementation Details:**
-- Creates a copy of input list (non-mutating)
-- Manual element comparison using `BigDecimal.compareTo()` and `Integer.compareTo()`
-- Manual element shifting using `List.set()`
-- No use of `Collections.sort()`, `Arrays.sort()`, `Stream.sorted()`, or any built-in sorting
-
-## Installation
-
-### Prerequisites
-- Java 17+
-- Maven 3.8+
-- MySQL 8.0+ (for production)
-
-### Clone Repository
 ```bash
 git clone https://github.com/feraszen/Warehouse-Inventory-Order-Priority-System.git
 cd Warehouse-Inventory-Order-Priority-System
 ```
 
-## Configuration
-
-### Application Properties (`src/main/resources/application.properties`)
-
-```properties
-# MySQL Database
-spring.datasource.url=jdbc:mysql://localhost:3306/warehouse_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-spring.datasource.username=root
-spring.datasource.password=password
-spring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver
-
-# JPA / Hibernate
-spring.jpa.hibernate.ddl-auto=update
-spring.jpa.show-sql=true
-spring.jpa.properties.hibernate.format_sql=true
-
-# Server
-server.port=8080
-```
-
-## Running the Application
+Set your own datasource credentials through environment variables. For the Windows UCRT64 / Bash terminal:
 
 ```bash
-# Development
+export SPRING_DATASOURCE_URL='jdbc:mysql://localhost:3308/warehouse_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC'
+export SPRING_DATASOURCE_USERNAME='your_mysql_user'
+read -rsp "MySQL password: " SPRING_DATASOURCE_PASSWORD
+export SPRING_DATASOURCE_PASSWORD
 mvn spring-boot:run
+```
 
-# Or build and run JAR
-mvn clean package
+The database user must have the required permissions; alternatively create `warehouse_db` beforehand. Environment variables override values in `application.properties`. Do not put real credentials in commits.
+
+Open:
+- Dashboard: http://localhost:8083/index.html
+- API example: http://localhost:8083/products
+
+To build and run the packaged application, with the same datasource environment:
+
+```bash
+mvn clean verify
 java -jar target/warehouse-inventory-order-priority-system-1.0.0.jar
 ```
 
-### Application URL
-- Base URL: `http://localhost:8080`
+Changing the HTTP port also requires checking the dashboard's API base URL, currently `http://localhost:8083`.
 
-## Running Tests
+## REST endpoints
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | /products | List products |
+| GET | /products/{id} | Get a product |
+| POST | /products | Create a product |
+| PUT | /products/{id} | Update a product |
+| DELETE | /products/{id} | Delete a product |
+| GET | /products/sorted?by=price | Ascending price sort |
+| GET | /products/sorted?by=stock | Ascending stock sort |
+| GET | /customers | List customers |
+| GET | /customers/{id} | Get a customer |
+| POST | /customers | Create a customer |
+| PUT | /customers/{id} | Update a customer |
+| DELETE | /customers/{id} | Delete a customer |
+| POST | /orders | Create an order, optionally with items |
+| GET | /orders | List orders |
+| GET | /orders/{id} | Get an order |
+| POST | /orders/add-to-priority-tree?orderId={id} | Insert an existing order into the BST |
+| GET | /orders/priority/inorder | Orders in ascending priority order |
+| GET | /orders/priority/highest | Highest numeric priority |
+| GET | /orders/priority/lowest | Lowest numeric priority |
+
+Successful creation returns 201; successful reads return 200; successful product/customer deletion returns 204. Request validation errors return 400. Missing resources normally return 404; the current priority-tree insertion service uses IllegalArgumentException for a missing order, which maps to 400. Highest/lowest on an empty tree returns 404.
+
+## Try the API in Postman or Bash
+
+Use the actual IDs returned by creation; IDs are generated and are not guaranteed to start at 1 or remain consecutive.
+
+### 1. Create a customer
 
 ```bash
-# Run all tests
-mvn test
-
-# Run specific test class
-mvn test -Dtest=OrderBSTTest
-```
-
-### Test Categories (81 tests total)
-
-| Test Class | Count | Coverage |
-|------------|-------|----------|
-| `OrderBSTTest` | 11 | BST insertion, traversal, search, min/max, duplicates |
-| `ProductSortServiceTest` | 14 | Price/stock sorting, stability, edge cases |
-| `ProductServiceTest` | 10 | Product CRUD business logic |
-| `OrderServiceTest` | 8 | Order creation, validation |
-| `ProductControllerTest` | 9 | REST endpoints, validation |
-| `OrderControllerTest` | 10 | Order + BST endpoints |
-| `ValidationTest` | 19 | All Jakarta Validation constraints |
-
-## GitHub Actions CI/CD Pipeline
-
-The project includes a comprehensive GitHub Actions CI/CD pipeline defined in `.github/workflows/maven.yml`.
-
-### Pipeline Stages
-
-| Stage | Command | Purpose |
-|-------|---------|---------|
-| 1. Checkout | `actions/checkout@v4` | Fetch repository code |
-| 2. Set up JDK 17 | `actions/setup-java@v4` | Install Temurin JDK 17 with Maven cache |
-| 3. Build | `mvn -B clean compile` | Verify compilation |
-| 4. Test | `mvn -B test` | Execute all 81 JUnit tests |
-| 5. Package | `mvn -B package -DskipTests` | Build JAR artifact |
-| 6. Verify | `ls -la target/*.jar` | Confirm build artifacts exist |
-
-### Pipeline Triggers
-
-- Push to `main` or `master` branch
-- Pull request against `main` or `master`
-
-### Pipeline Guarantees
-
-- **Workflow FAILS** if compilation fails
-- **Workflow FAILS** if any of the 81 tests fail
-- **Workflow FAILS** if packaging fails
-- Runs on Ubuntu latest with 2GB Maven heap
-
-## API Documentation
-
-### Products
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/products` | Get all products |
-| GET | `/products/{id}` | Get product by ID |
-| POST | `/products` | Create product |
-| PUT | `/products/{id}` | Update product |
-| DELETE | `/products/{id}` | Delete product |
-| GET | `/products/sorted?by=price` | Products sorted by price |
-| GET | `/products/sorted?by=stock` | Products sorted by stock |
-
-### Customers
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/customers` | Get all customers |
-| GET | `/customers/{id}` | Get customer by ID |
-| POST | `/customers` | Create customer |
-| PUT | `/customers/{id}` | Update customer |
-| DELETE | `/customers/{id}` | Delete customer |
-
-### Orders
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/orders` | Create order |
-| GET | `/orders` | Get all orders |
-| GET | `/orders/{id}` | Get order by ID |
-
-### Priority BST Endpoints
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/orders/add-to-priority-tree?orderId={id}` | Add order to BST |
-| GET | `/orders/priority/inorder` | Get inorder traversal (sorted) |
-| GET | `/orders/priority/highest` | Get highest priority order |
-| GET | `/orders/priority/lowest` | Get lowest priority order |
-
-## Example Requests
-
-### Create Product
-```bash
-curl -X POST http://localhost:8080/products \
+curl -X POST http://localhost:8083/customers \
   -H "Content-Type: application/json" \
-  -d '{"name": "Laptop", "price": 999.99, "stock": 10}'
+  -d '{"name":"Demo Customer","email":"demo@example.com"}'
 ```
 
-### Create Customer
+Use a new email if that address already exists.
+
+### 2. Create a product
+
 ```bash
-curl -X POST http://localhost:8080/customers \
+curl -X POST http://localhost:8083/products \
   -H "Content-Type: application/json" \
-  -d '{"name": "John Doe", "email": "john@example.com"}'
+  -d '{"name":"Charger","price":27.50,"stock":5}'
 ```
 
-### Create Order
+Product response shape (IDs below are illustrative):
+
+```json
+{"id":1,"name":"Charger","price":27.50,"stock":5}
+```
+
+### 3. Create an order with an item
+
+Replace both IDs with the values from steps 1 and 2:
+
 ```bash
-curl -X POST http://localhost:8080/orders \
+curl -X POST http://localhost:8083/orders \
   -H "Content-Type: application/json" \
-  -d '{"customerId": 1, "priorityLevel": 5, "orderItems": [{"productId": 1, "quantity": 2}]}'
+  -d '{"customerId":1,"priorityLevel":5,"orderItems":[{"productId":1,"quantity":2}]}'
 ```
 
-### Add Order to Priority Tree
-```bash
-curl -X POST "http://localhost:8080/orders/add-to-priority-tree?orderId=1"
-```
+Illustrative response:
 
-### Get Inorder Traversal (Sorted by Priority)
-```bash
-curl http://localhost:8080/orders/priority/inorder
-```
-
-### Get Highest Priority Order
-```bash
-curl http://localhost:8080/orders/priority/highest
-```
-
-### Get Lowest Priority Order
-```bash
-curl http://localhost:8080/orders/priority/lowest
-```
-
-### Get Products Sorted by Price
-```bash
-curl "http://localhost:8080/products/sorted?by=price"
-```
-
-### Get Products Sorted by Stock
-```bash
-curl "http://localhost:8080/products/sorted?by=stock"
-```
-
-## Example Responses
-
-### Product Response
 ```json
 {
   "id": 1,
-  "name": "Laptop",
-  "price": 999.99,
-  "stock": 10,
-  "orderItems": []
-}
-```
-
-### Customer Response
-```json
-{
-  "id": 1,
-  "name": "John Doe",
-  "email": "john@example.com",
-  "orders": []
-}
-```
-
-### Order Response
-```json
-{
-  "id": 1,
-  "orderDate": "2024-01-15",
+  "orderDate": "2026-12-06",
   "priorityLevel": 5,
-  "customer": {"id": 1, "name": "John Doe", "email": "john@example.com"},
   "orderItems": [
-    {"id": 1, "quantity": 2, "product": {"id": 1, "name": "Laptop", "price": 999.99, "stock": 10}}
+    {
+      "id": 1,
+      "quantity": 2,
+      "product": {"id": 1, "name": "Charger", "price": 27.50, "stock": 5}
+    }
   ]
 }
 ```
 
-### Inorder Traversal Response
-```json
-[
-  {"id": 3, "priorityLevel": 1},
-  {"id": 1, "priorityLevel": 3},
-  {"id": 2, "priorityLevel": 7},
-  {"id": 4, "priorityLevel": 10}
-]
+The date is assigned by the server when creating the order. Read it back with `GET /orders/{id}`. An omitted orderItems field defaults to an empty list; an explicitly null list, null items, missing product IDs or missing/non-positive quantities are rejected. The dashboard's current order form supplies customer ID and priority only; use Postman/API JSON to create orders with items.
+
+### 4. Exercise BST and sorting
+
+Replace orderId with an existing order's ID:
+
+```bash
+curl -X POST "http://localhost:8083/orders/add-to-priority-tree?orderId=1"
+curl http://localhost:8083/orders/priority/inorder
+curl http://localhost:8083/orders/priority/highest
+curl http://localhost:8083/orders/priority/lowest
+curl "http://localhost:8083/products/sorted?by=price"
+curl "http://localhost:8083/products/sorted?by=stock"
 ```
 
-### Validation Error Response
-```json
-{
-  "timestamp": "2024-01-15T10:30:00",
-  "status": 400,
-  "error": "Validation Failed",
-  "message": "Invalid input data",
-  "validationErrors": {
-    "name": "Product name is required",
-    "price": "Price must be greater than zero"
-  }
-}
+Create several orders with different and duplicate priorities to demonstrate ordering.
+
+## Algorithms and limitations
+
+### Binary Search Tree
+
+`OrderNode` contains an Order and left/right child references. Lower priorities go left; higher and equal priorities go right. Sending duplicates right is this project's design choice; the assignment asks for a consistent, explained choice.
+
+- Inorder visits left → node → right and returns ascending priorities.
+- Highest walks right; lowest walks left.
+- Insert, search and min/max take O(h), where h is tree height; worst case is O(n).
+- O(log n) behavior depends on tree shape and insertion assumptions and is not guaranteed.
+- Traversal takes O(n).
+
+The tree is an in-memory, unbalanced shared bean. It is not automatically populated on order creation, persisted or rebuilt on restart. Repeatedly adding the same order can insert it more than once. Concurrent modifications are not synchronized.
+
+### Insertion Sort
+
+The algorithm starts at index 1, shifts larger values right, and inserts each item into the sorted prefix. Price and stock sorting are manual, without built-in sorting calls. Equal values retain relative order.
+
+Best time is O(n); average and worst time are O(n²). The sorting loop uses O(1) extra space, but this implementation copies the input list, so total additional space is **O(n)**. Descending methods exist internally; the documented HTTP sorting endpoints return ascending results.
+
+See [THEORY_ANSWERS.md](THEORY_ANSWERS.md) for explanations, a worked example and the application-versus-database sorting discussion.
+
+## Tests and verification
+
+```bash
+mvn clean verify
+mvn test -Dtest=OrderItemsIntegrationTest
 ```
 
-## Project Structure
+The verified run at commit `a7dcd723e4c9fb9a4822fbd398748be7e87b8461` passed **84 tests**, with zero failures, errors or skipped tests, and packaged the JAR:
+[GitHub Actions evidence](https://github.com/feraszen/Warehouse-Inventory-Order-Priority-System/actions/runs/47607535472).
 
-```
-Warehouse-Inventory-Order-Priority-System/
-├── .github/workflows/maven.yml          # CI/CD pipeline
-├── pom.xml                              # Maven configuration
-├── README.md                            # This file
-├── THEORY_ANSWERS.md                    # Theory question answers
-├── AI_USAGE.md                          # AI usage declaration
-├── src/
-│   ├── main/
-│   │   ├── java/com/feras/warehouse/
-│   │   │   ├── controller/              # REST controllers
-│   │   │   ├── service/                 # Business logic
-│   │   │   ├── repository/              # JPA repositories
-│   │   │   ├── entity/                  # JPA entities
-│   │   │   ├── datastructures/          # BST & Sorting
-│   │   │   ├── dto/                     # Data Transfer Objects
-│   │   │   ├── exception/               # Exceptions & handler
-│   │   │   ├── config/                  # Bean configuration
-│   │   │   └── WarehouseInventoryOrderPrioritySystemApplication.java
-│   │   └── resources/
-│   │       └── application.properties   # Configuration
-│   └── test/
-│       └── java/com/feras/warehouse/
-│           ├── controller/              # Controller tests (19)
-│           ├── service/                 # Service tests (18)
-│           ├── datastructures/          # BST & Sorting tests (25)
-│           └── validation/              # Validation tests (19)
-└── target/                              # Build output
+| Test class | Count | Scope |
+| --- | ---: | --- |
+| OrderBSTTest | 11 | Manual BST operations and edge cases |
+| ProductSortServiceTest | 14 | Manual sorting, duplicates and input preservation |
+| ProductServiceTest | 10 | Service behavior with repository mocks |
+| OrderServiceTest | 8 | Order service behavior with repository mocks |
+| ProductControllerTest | 9 | MockMvc controller slice with mocked service |
+| OrderControllerTest | 10 | MockMvc controller slice with mocked services |
+| ValidationTest | 19 | Validation constraints |
+| OrderItemsIntegrationTest | 3 | Real service/JPA/H2 persistence and HTTP JSON |
+| **Total** | **84** | |
+
+The integration tests verify saved item quantities and foreign keys, separate GET requests, finite JSON through orders/products/customers, invalid nested input, and no partial order when a product is missing. H2 is configured by the integration test itself; a local MySQL server is not required for this suite.
+
+Passing tests do not establish 100% code coverage, browser end-to-end coverage, or compatibility with every MySQL configuration. MySQL on the student's computer was not exercised by the H2 CI integration run.
+
+## GitHub Actions
+
+`.github/workflows/maven.yml` runs on every push, pull request and manual dispatch. It uses Temurin Java 17 with Maven caching and executes:
+
+```bash
+mvn --batch-mode --no-transfer-progress clean verify
 ```
 
-## Future Improvements
+The run summary reports actual JUnit counts. Test reports are uploaded as `junit-reports` (30-day retention), including after test failures when reports exist. A successful build uploads `warehouse-application` (14-day retention). Build/test failures fail the job. This is CI with downloadable artifacts, not automatic deployment.
 
-1. **Tree Balancing**: Implement AVL or Red-Black tree for guaranteed O(log n) operations
-2. **Caching**: Add Redis caching for frequently accessed products/orders
-3. **Pagination**: Implement pagination for large dataset endpoints
-4. **Authentication**: Add Spring Security with JWT tokens
-5. **Audit Logging**: Track all changes with Hibernate Envers
-6. **API Documentation**: Add OpenAPI/Swagger UI
-7. **Docker Support**: Add Dockerfile and docker-compose for containerization
-8. **Metrics**: Add Micrometer/Prometheus for monitoring
-9. **Bulk Operations**: Batch insert/update for orders and products
-10. **Order Status**: Add order status tracking (PENDING, SHIPPED, DELIVERED, CANCELLED)
+See [docs/GITHUB_WORKFLOW.md](docs/GITHUB_WORKFLOW.md) for regular commit/push instructions.
 
-## AI Usage Declaration
+## Submission documentation
 
-See [AI_USAGE.md](AI_USAGE.md) for details on AI assistance during development.
+- [THEORY_ANSWERS.md](THEORY_ANSWERS.md): theory answers.
+- [AI_USAGE.md](AI_USAGE.md): existing AI declaration; it needs a separate review to reconcile its historical claims and test counts with current work.
+- Required demo video: show API calls in **Postman**, BST traversal and sorting results. No verified demo-video link is recorded in this README yet.
+
+## Troubleshooting
+
+- **Customer not found:** the order form's first field is an existing customer ID, not a new order ID.
+- **VS Code shows missing Lombok-generated methods but Maven passes:** check Java extension conflicts. In the observed setup, the Oracle/NetBeans language server failed to initialize Lombok; using the Red Hat Java extension resolved the editor errors.
+- **Generic dashboard failure message:** inspect the failed request's Network → Response for the server error.
+- **MySQL connection failure:** confirm the datasource host, port, database permissions and environment variables.
+- **Narrow dashboard layout:** docked developer tools reduce viewport width and trigger the responsive layout.
 
 ## Author
 
-**Feras Keyin**  
-Semester 4 Final Solo Project  
-Software Development & Data Structures Course
+Feras Keyin — Semester 4 final solo project.
