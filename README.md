@@ -83,7 +83,7 @@ mvn clean verify
 java -jar target/warehouse-inventory-order-priority-system-1.0.0.jar
 ```
 
-Changing the HTTP port also requires checking the dashboard's API base URL, currently `http://localhost:8083`.
+The dashboard uses the page's origin for API requests, so it follows the host and port used to open the application.
 
 ## REST endpoints
 
@@ -296,3 +296,7 @@ During the development of this project, AI tools (such as Gemini) were utilized 
 ## Author
 
 Feras Keyin — Semester 4 final solo project.
+
+## Dashboard fixes and browser verification
+
+See [docs/UI_VERIFICATION.md](docs/UI_VERIFICATION.md) for the corrected dark theme, modal lifecycle, search, validation messages, favicon and server-derived BST counter, with the scope of browser verification.

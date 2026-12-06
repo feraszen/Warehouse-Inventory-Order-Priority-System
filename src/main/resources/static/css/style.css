@@ -166,31 +166,38 @@ section {
     z-index: 9999;
 }
 
-/* Dark Mode */
-
+/* Match Bootstrap table variables, including striped/hover cell backgrounds. */
 body.dark-mode {
+    color-scheme: dark;
     background: #0f172a;
-    color: white;
+    color: #f1f5f9;
+    --bs-body-color: #f1f5f9;
+    --bs-body-bg: #0f172a;
+    --bs-border-color: #475569;
 }
-
 body.dark-mode .card,
-body.dark-mode .table,
-body.dark-mode .modal-content {
+body.dark-mode .modal-content,
+body.dark-mode .toast { background: #1e293b; color: #f1f5f9; border-color: #475569; }
+body.dark-mode .table {
+    --bs-table-color: #f1f5f9;
+    --bs-table-bg: #1e293b;
+    --bs-table-border-color: #475569;
+    --bs-table-striped-bg: #29374b;
+    --bs-table-striped-color: #f1f5f9;
+    --bs-table-hover-bg: #334155;
+    --bs-table-hover-color: #fff;
     background: #1e293b;
-    color: white;
+    color: #f1f5f9;
 }
-
-body.dark-mode .table td,
-body.dark-mode .table th {
-    color: white;
-}
-
-body.dark-mode input,
-body.dark-mode .form-control {
-    background: #334155;
-    color: white;
-    border-color: #475569;
-}
+body.dark-mode .table thead { --bs-table-bg: #1e3a8a; --bs-table-color: #fff; }
+body.dark-mode .form-control { background: #334155; color: #f8fafc; border-color: #64748b; }
+body.dark-mode .form-control::placeholder { color: #cbd5e1; opacity: 1; }
+body.dark-mode .form-control:focus { background: #334155; color: #fff; border-color: #93c5fd; }
+body.dark-mode .btn-close { filter: invert(1) grayscale(100%) brightness(200%); }
+body.dark-mode .stat-card h2 { color: #93c5fd; }
+body.dark-mode .btn-outline-primary { --bs-btn-color: #93c5fd; --bs-btn-border-color: #93c5fd; }
+body.dark-mode .btn-outline-success { --bs-btn-color: #86efac; --bs-btn-border-color: #86efac; }
+.toast-container { z-index: 1100; }
 
 /* Responsive */
 
