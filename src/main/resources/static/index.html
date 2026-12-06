@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Warehouse Inventory & Order Priority System</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+
+<div id="loadingOverlay" class="loading-overlay d-none">
+    <div class="spinner-border text-light" role="status">
+        <span class="visually-hidden">Loading...</span>
+    </div>
+</div>
+
+<div class="wrapper">
+
+    <!-- Sidebar -->
+
+    <aside class="sidebar">
+
+        <div class="sidebar-header">
+            <i class="fa-solid fa-warehouse"></i>
+            <h4>Warehouse</h4>
+        </div>
+
+        <ul class="nav flex-column">
+
+            <li>
+                <a href="#dashboardSection">
+                    <i class="fa-solid fa-chart-line"></i>
+                    Dashboard
+                </a>
+            </li>
+
+            <li>
+                <a href="#productsSection">
+                    <i class="fa-solid fa-box"></i>
+                    Products
+                </a>
+            </li>
+
+            <li>
+                <a href="#customersSection">
+                    <i class="fa-solid fa-users"></i>
+                    Customers
+                </a>
+            </li>
+
+            <li>
+                <a href="#ordersSection">
+                    <i class="fa-solid fa-cart-shopping"></i>
+                    Orders
+                </a>
+            </li>
+
+            <li>
+                <a href="#bstSection">
+                    <i class="fa-solid fa-diagram-project"></i>
+                    Priority BST
+                </a>
+            </li>
+
+        </ul>
+
+    </aside>
+
+    <!-- Main Content -->
+
+    <main class="main-content">
+
+        <!-- Top Bar -->
+
+        <div class="topbar">
+
+            <h2>
+                Warehouse Inventory & Order Priority System
+            </h2>
+
+            <button class="btn btn-dark" onclick="toggleDarkMode()">
+                <i class="fa-solid fa-moon"></i>
+                Dark Mode
+            </button>
+
+        </div>
+
+        <!-- Dashboard -->
+
+        <section id="dashboardSection">
+
+            <div class="row g-4">
+
+                <div class="col-md-3">
+                    <div class="card stat-card">
+                        <div class="card-body text-center">
+                            <i class="fa-solid fa-box fa-2x"></i>
+                            <h6 class="mt-3">Products</h6>
+                            <h2 id="productsCount">0</h2>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-3">
+                    <div class="card stat-card">
+                        <div class="card-body text-center">
+                            <i class="fa-solid fa-users fa-2x"></i>
+                            <h6 class="mt-3">Customers</h6>
+                            <h2 id="customersCount">0</h2>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-3">
+                    <div class="card stat-card">
+                        <div class="card-body text-center">
+                            <i class="fa-solid fa-cart-shopping fa-2x"></i>
+                            <h6 class="mt-3">Orders</h6>
+                            <h2 id="ordersCount">0</h2>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-3">
+                    <div class="card stat-card">
+                        <div class="card-body text-center">
+                            <i class="fa-solid fa-diagram-project fa-2x"></i>
+                            <h6 class="mt-3">BST Orders</h6>
+                            <h2 id="bstCount">0</h2>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- Products -->
+
+        <section id="productsSection" class="mt-5">
+
+            <div class="section-header">
+
+                <h3>
+                    Products
+                </h3>
+
+                <div>
+
+                    <button class="btn btn-success"
+                            data-bs-toggle="modal"
+                            data-bs-target="#productModal">
+                        <i class="fa-solid fa-plus"></i>
+                        Add Product
+                    </button>
+
+                    <button class="btn btn-primary"
+                            onclick="loadProducts()">
+                        Refresh
+                    </button>
+
+                    <button class="btn btn-info"
+                            onclick="sortProductsByPrice()">
+                        Sort Price
+                    </button>
+
+                    <button class="btn btn-warning"
+                            onclick="sortProductsByStock()">
+                        Sort Stock
+                    </button>
+
+                    <button class="btn btn-secondary"
+                            onclick="exportProductsToCSV()">
+                        Export CSV
+                    </button>
+
+                </div>
+
+            </div>
+
+            <input type="text"
+                   id="productSearch"
+                   class="form-control mb-3"
+                   placeholder="Search Products">
+
+            <div class="table-responsive">
+
+                <table class="table table-striped table-hover">
+
+                    <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Name</th>
+                        <th>Price</th>
+                        <th>Stock</th>
+                    </tr>
+                    </thead>
+
+                    <tbody id="productsTableBody">
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+        <!-- Customers -->
+
+        <section id="customersSection" class="mt-5">
+
+            <div class="section-header">
+
+                <h3>Customers</h3>
+
+                <div>
+
+                    <button class="btn btn-success"
+                            data-bs-toggle="modal"
+                            data-bs-target="#customerModal">
+                        Add Customer
+                    </button>
+
+                    <button class="btn btn-primary"
+                            onclick="loadCustomers()">
+                        Refresh
+                    </button>
+
+                </div>
+
+            </div>
+
+            <div class="table-responsive">
+
+                <table class="table table-striped">
+
+                    <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Name</th>
+                        <th>Email</th>
+                    </tr>
+                    </thead>
+
+                    <tbody id="customersTableBody">
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+        <!-- Orders -->
+
+        <section id="ordersSection" class="mt-5">
+
+            <div class="section-header">
+
+                <h3>Orders</h3>
+
+                <div>
+
+                    <button class="btn btn-success"
+                            data-bs-toggle="modal"
+                            data-bs-target="#orderModal">
+                        Create Order
+                    </button>
+
+                    <button class="btn btn-primary"
+                            onclick="loadOrders()">
+                        Refresh
+                    </button>
+
+                </div>
+
+            </div>
+
+            <div class="table-responsive">
+
+                <table class="table table-striped">
+
+                    <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Date</th>
+                        <th>Priority</th>
+                    </tr>
+                    </thead>
+
+                    <tbody id="ordersTableBody">
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+        <!-- BST -->
+
+        <section id="bstSection" class="mt-5">
+
+            <h3>
+                Priority Tree Management
+            </h3>
+
+            <div class="card">
+
+                <div class="card-body">
+
+                    <div class="row g-3">
+
+                        <div class="col-md-6">
+
+                            <input type="number"
+                                   id="bstOrderId"
+                                   class="form-control"
+                                   placeholder="Order ID">
+
+                        </div>
+
+                        <div class="col-md-6">
+
+                            <button class="btn btn-primary"
+                                    onclick="addOrderToBST()">
+                                Add To BST
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                    <div class="mt-4">
+
+                        <button class="btn btn-outline-primary"
+                                onclick="loadInorderTraversal()">
+                            Inorder Traversal
+                        </button>
+
+                        <button class="btn btn-outline-success"
+                                onclick="loadHighestPriority()">
+                            Highest Priority
+                        </button>
+
+                        <button class="btn btn-outline-warning"
+                                onclick="loadLowestPriority()">
+                            Lowest Priority
+                        </button>
+
+                    </div>
+
+                    <div class="mt-4">
+
+                        <pre id="bstResults">
+No BST Data Loaded Yet
+                        </pre>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</div>
+
+<!-- Product Modal -->
+
+<div class="modal fade" id="productModal">
+
+    <div class="modal-dialog">
+
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5>Add Product</h5>
+            </div>
+
+            <div class="modal-body">
+
+                <input id="productName"
+                       class="form-control mb-3"
+                       placeholder="Product Name">
+
+                <input id="productPrice"
+                       class="form-control mb-3"
+                       placeholder="Price"
+                       type="number">
+
+                <input id="productStock"
+                       class="form-control"
+                       placeholder="Stock"
+                       type="number">
+
+            </div>
+
+            <div class="modal-footer">
+
+                <button class="btn btn-success"
+                        onclick="createProduct()">
+                    Save Product
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- Customer Modal -->
+
+<div class="modal fade" id="customerModal">
+
+    <div class="modal-dialog">
+
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5>Add Customer</h5>
+            </div>
+
+            <div class="modal-body">
+
+                <input id="customerName"
+                       class="form-control mb-3"
+                       placeholder="Customer Name">
+
+                <input id="customerEmail"
+                       class="form-control"
+                       placeholder="Email">
+
+            </div>
+
+            <div class="modal-footer">
+
+                <button class="btn btn-success"
+                        onclick="createCustomer()">
+                    Save Customer
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- Order Modal -->
+
+<div class="modal fade" id="orderModal">
+
+    <div class="modal-dialog">
+
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5>Create Order</h5>
+            </div>
+
+            <div class="modal-body">
+
+                <input id="customerId"
+                       class="form-control mb-3"
+                       placeholder="Customer ID">
+
+                <input id="priorityLevel"
+                       class="form-control"
+                       placeholder="Priority Level (1-10)">
+
+            </div>
+
+            <div class="modal-footer">
+
+                <button class="btn btn-success"
+                        onclick="createOrder()">
+                    Create Order
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<div class="toast-container position-fixed bottom-0 end-0 p-3">
+
+    <div id="mainToast"
+         class="toast">
+
+        <div class="toast-body"
+             id="toastMessage">
+        </div>
+
+    </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<script src="js/app.js"></script>
+
+</body>
+</html>
