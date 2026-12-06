@@ -1,5 +1,6 @@
 package com.feras.warehouse.service;
 
+import com.feras.warehouse.dto.OrderRequestDTO;
 import com.feras.warehouse.entity.Customer;
 import com.feras.warehouse.entity.Order;
 import com.feras.warehouse.entity.OrderItem;
@@ -25,6 +26,23 @@ public class OrderService {
     private final CustomerRepository customerRepository;
     private final ProductRepository productRepository;
     private final OrderItemRepository orderItemRepository;
+
+    public Order createOrderFromRequest(OrderRequestDTO request) {
+        Order order = new Order();
+        order.setPriorityLevel(request.getPriorityLevel());
+        Customer customer = new Customer();
+        customer.setId(request.getCustomerId());
+        order.setCustomer(customer);
+        for (var requestedItem : request.getOrderItems()) {
+            OrderItem item = new OrderItem();
+            Product product = new Product();
+            product.setId(requestedItem.getProductId());
+            item.setProduct(product);
+            item.setQuantity(requestedItem.getQuantity());
+            order.addOrderItem(item);
+        }
+        return createOrder(order);
+    }
 
     public Order createOrder(Order order) {
 

@@ -49,7 +49,7 @@ class OrderControllerTest {
         order.setPriorityLevel(5);
         order.setOrderDate(LocalDate.now());
 
-        when(orderService.createOrder(any(Order.class))).thenReturn(order);
+        when(orderService.createOrderFromRequest(any(OrderRequestDTO.class))).thenReturn(order);
 
         OrderRequestDTO request = new OrderRequestDTO();
         request.setCustomerId(1L);
@@ -62,7 +62,7 @@ class OrderControllerTest {
                 .andExpect(jsonPath("$.id").value(1))
                 .andExpect(jsonPath("$.priorityLevel").value(5));
 
-        verify(orderService).createOrder(any(Order.class));
+        verify(orderService).createOrderFromRequest(any(OrderRequestDTO.class));
     }
 
     @Test
@@ -76,7 +76,7 @@ class OrderControllerTest {
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest());
 
-        verify(orderService, never()).createOrder(any());
+        verify(orderService, never()).createOrderFromRequest(any());
     }
 
     @Test

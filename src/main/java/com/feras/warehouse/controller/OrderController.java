@@ -1,7 +1,6 @@
 package com.feras.warehouse.controller;
 
 import com.feras.warehouse.dto.OrderRequestDTO;
-import com.feras.warehouse.entity.Customer;
 import com.feras.warehouse.entity.Order;
 import com.feras.warehouse.service.OrderService;
 import com.feras.warehouse.service.PriorityTreeService;
@@ -26,16 +25,7 @@ public class OrderController {
     public ResponseEntity<Order> createOrder(
             @Valid @RequestBody OrderRequestDTO request) {
 
-        Order order = new Order();
-
-        order.setPriorityLevel(request.getPriorityLevel());
-
-        Customer customer = new Customer();
-        customer.setId(request.getCustomerId());
-
-        order.setCustomer(customer);
-
-        Order created = orderService.createOrder(order);
+        Order created = orderService.createOrderFromRequest(request);
 
         return ResponseEntity
                 .status(HttpStatus.CREATED)

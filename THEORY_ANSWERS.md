@@ -290,3 +290,19 @@ This project demonstrates:
 - **Testing discipline**: Unit tests for data structures, services, controllers, validation
 
 The implementations prioritize **correctness and clarity** over performance optimization, suitable for the educational context and expected data volumes.
+
+## Required worked sorting example
+
+For prices `[30, 10, 20]`, Insertion Sort grows a sorted prefix:
+
+1. Start with `[30]` as the sorted prefix.
+2. Take `10`. Shift `30` right, then insert `10`: `[10, 30, 20]`.
+3. Take `20`. Shift `30` right. Since `10 <= 20`, stop and insert after `10`: `[10, 20, 30]`.
+
+Stock sorting uses exactly the same steps with stock values. Equal values are not shifted past each other, so the sort is stable. Best time is O(n); average and worst time are O(n²). This implementation copies the input, so total additional space is O(n), although the sorting loop itself needs O(1) extra space.
+
+## Why sort in the application instead of the database?
+
+In this assignment, application sorting demonstrates the required manual algorithm and lets us inspect each comparison and movement. It can also sort computed values or data combined from multiple sources after retrieval, and is reasonable for small collections already in memory. This implementation retrieves all products before sorting.
+
+Database `ORDER BY` is generally preferable for large persisted datasets, especially with suitable indexes and pagination: it avoids transferring all rows just to produce a small sorted page. Application sorting is an educational design choice here, not a claim that Insertion Sort outperforms SQL sorting. A production design would weigh data volume, indexes, memory, network transfer and query plans.
