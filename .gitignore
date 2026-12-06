@@ -22,13 +22,12 @@ Thumbs.db
 # Logs
 *.log
 
-# Application
+# Local application configuration
 *.properties.local
 application-local.properties
 application-dev.properties
 application-prod.properties
 
-# Test reports
+# Test reports (HTML source files must remain trackable)
 target/surefire-reports/
 target/failsafe-reports/
-*.html
