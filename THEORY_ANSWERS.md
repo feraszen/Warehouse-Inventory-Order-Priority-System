@@ -19,15 +19,7 @@ Traversal visits every node once: **O(n) time**. The returned list occupies O(n)
 Each new value is larger than the previous ones, so it follows right links to the end:
 
 ```text
-1
- \
-  2
-   \
-    3
-     \
-      4
-       \
-        5
+1 --right--> 2 --right--> 3 --right--> 4 --right--> 5
 ```
 
 The tree becomes a chain rather than a branching structure. Its height is proportional to its node count. Inserting the next larger value or finding the maximum takes O(n) time. Building a chain of n distinct increasing values takes O(n²) total insertion time.
