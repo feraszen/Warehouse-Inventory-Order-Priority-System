@@ -1,0 +1,766 @@
+{
+  "info": {
+    "name": "Warehouse API — Orders, Sorting and BST",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Run the complete collection in order. Creates one unique customer, three products, four orders and four BST nodes. Leaves test data in the selected database. Existing tree data is allowed; highest/lowest are checked against the full traversal. Run against a local test database and do not run simultaneous collection executions."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8083",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Create unique customer",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/customers",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Postman API Test\",\n  \"email\": \"warehouse-{{runId}}@example.com\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"runId\", pm.variables.replaceIn(\"{{$guid}}\"));",
+              "[\"customerId\",\"productA\",\"productB\",\"productC\",\"order0\",\"order1\",\"order2\",\"order3\"].forEach(k => pm.collectionVariables.unset(k));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Customer created\", () => pm.response.to.have.status(201));",
+              "if (pm.response.code === 201) { pm.collectionVariables.set(\"customerId\", pm.response.json().id); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create product A",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/products",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Postman A {{runId}}\",\n  \"price\": 30,\n  \"stock\": 3\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Product created\", () => pm.response.to.have.status(201));",
+              "if (pm.response.code === 201) pm.collectionVariables.set(\"productA\", pm.response.json().id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create product B",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/products",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Postman B {{runId}}\",\n  \"price\": 10,\n  \"stock\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Product created\", () => pm.response.to.have.status(201));",
+              "if (pm.response.code === 201) pm.collectionVariables.set(\"productB\", pm.response.json().id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create product C",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/products",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Postman C {{runId}}\",\n  \"price\": 20,\n  \"stock\": 2\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Product created\", () => pm.response.to.have.status(201));",
+              "if (pm.response.code === 201) pm.collectionVariables.set(\"productC\", pm.response.json().id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create order 1 priority 5",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/orders",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"customerId\": {{customerId}},\n  \"priorityLevel\": 5,\n  \"orderItems\": [\n    {\n      \"productId\": {{productA}},\n      \"quantity\": 2\n    },\n    {\n      \"productId\": {{productB}},\n      \"quantity\": 1\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Order created\", () => pm.response.to.have.status(201));",
+              "if (pm.response.code === 201) {",
+              " const data = pm.response.json();",
+              " pm.collectionVariables.set(\"order0\", data.id);",
+              " pm.test(\"Both items returned with product and quantity\", () => {",
+              "  pm.expect(data.priorityLevel).to.eql(5);",
+              "  pm.expect(data.orderItems).to.have.lengthOf(2);",
+              "  const item = data.orderItems.find(x => x.product.id === Number(pm.collectionVariables.get(\"productA\")));",
+              "  pm.expect(item.quantity).to.eql(2);",
+              "  data.orderItems.forEach(x => { pm.expect(x).not.to.have.property(\"order\"); pm.expect(x.product).not.to.have.property(\"orderItems\"); });",
+              " });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Read persisted order 1",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/orders/{{order0}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Order retrieved\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Saved items retrieved\", () => {",
+              " const data = pm.response.json();",
+              " pm.expect(data.id).to.eql(Number(pm.collectionVariables.get(\"order0\")));",
+              " pm.expect(data.orderItems).to.have.lengthOf(2);",
+              " data.orderItems.forEach(x => pm.expect(x.id).to.be.a(\"number\"));",
+              " const a = data.orderItems.find(x => x.product.id === Number(pm.collectionVariables.get(\"productA\")));",
+              " pm.expect(a.quantity).to.eql(2);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create order 2 priority 2",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/orders",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"customerId\": {{customerId}},\n  \"priorityLevel\": 2,\n  \"orderItems\": [\n    {\n      \"productId\": {{productA}},\n      \"quantity\": 2\n    },\n    {\n      \"productId\": {{productB}},\n      \"quantity\": 1\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Order created\", () => pm.response.to.have.status(201));",
+              "if (pm.response.code === 201) {",
+              " const data = pm.response.json();",
+              " pm.collectionVariables.set(\"order1\", data.id);",
+              " pm.test(\"Both items returned with product and quantity\", () => {",
+              "  pm.expect(data.priorityLevel).to.eql(2);",
+              "  pm.expect(data.orderItems).to.have.lengthOf(2);",
+              "  const item = data.orderItems.find(x => x.product.id === Number(pm.collectionVariables.get(\"productA\")));",
+              "  pm.expect(item.quantity).to.eql(2);",
+              "  data.orderItems.forEach(x => { pm.expect(x).not.to.have.property(\"order\"); pm.expect(x.product).not.to.have.property(\"orderItems\"); });",
+              " });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Read persisted order 2",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/orders/{{order1}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Order retrieved\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Saved items retrieved\", () => {",
+              " const data = pm.response.json();",
+              " pm.expect(data.id).to.eql(Number(pm.collectionVariables.get(\"order1\")));",
+              " pm.expect(data.orderItems).to.have.lengthOf(2);",
+              " data.orderItems.forEach(x => pm.expect(x.id).to.be.a(\"number\"));",
+              " const a = data.orderItems.find(x => x.product.id === Number(pm.collectionVariables.get(\"productA\")));",
+              " pm.expect(a.quantity).to.eql(2);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create order 3 priority 8",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/orders",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"customerId\": {{customerId}},\n  \"priorityLevel\": 8,\n  \"orderItems\": [\n    {\n      \"productId\": {{productA}},\n      \"quantity\": 2\n    },\n    {\n      \"productId\": {{productB}},\n      \"quantity\": 1\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Order created\", () => pm.response.to.have.status(201));",
+              "if (pm.response.code === 201) {",
+              " const data = pm.response.json();",
+              " pm.collectionVariables.set(\"order2\", data.id);",
+              " pm.test(\"Both items returned with product and quantity\", () => {",
+              "  pm.expect(data.priorityLevel).to.eql(8);",
+              "  pm.expect(data.orderItems).to.have.lengthOf(2);",
+              "  const item = data.orderItems.find(x => x.product.id === Number(pm.collectionVariables.get(\"productA\")));",
+              "  pm.expect(item.quantity).to.eql(2);",
+              "  data.orderItems.forEach(x => { pm.expect(x).not.to.have.property(\"order\"); pm.expect(x.product).not.to.have.property(\"orderItems\"); });",
+              " });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Read persisted order 3",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/orders/{{order2}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Order retrieved\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Saved items retrieved\", () => {",
+              " const data = pm.response.json();",
+              " pm.expect(data.id).to.eql(Number(pm.collectionVariables.get(\"order2\")));",
+              " pm.expect(data.orderItems).to.have.lengthOf(2);",
+              " data.orderItems.forEach(x => pm.expect(x.id).to.be.a(\"number\"));",
+              " const a = data.orderItems.find(x => x.product.id === Number(pm.collectionVariables.get(\"productA\")));",
+              " pm.expect(a.quantity).to.eql(2);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create order 4 priority 5",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/orders",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"customerId\": {{customerId}},\n  \"priorityLevel\": 5,\n  \"orderItems\": [\n    {\n      \"productId\": {{productA}},\n      \"quantity\": 2\n    },\n    {\n      \"productId\": {{productB}},\n      \"quantity\": 1\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Order created\", () => pm.response.to.have.status(201));",
+              "if (pm.response.code === 201) {",
+              " const data = pm.response.json();",
+              " pm.collectionVariables.set(\"order3\", data.id);",
+              " pm.test(\"Both items returned with product and quantity\", () => {",
+              "  pm.expect(data.priorityLevel).to.eql(5);",
+              "  pm.expect(data.orderItems).to.have.lengthOf(2);",
+              "  const item = data.orderItems.find(x => x.product.id === Number(pm.collectionVariables.get(\"productA\")));",
+              "  pm.expect(item.quantity).to.eql(2);",
+              "  data.orderItems.forEach(x => { pm.expect(x).not.to.have.property(\"order\"); pm.expect(x.product).not.to.have.property(\"orderItems\"); });",
+              " });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Read persisted order 4",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/orders/{{order3}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Order retrieved\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Saved items retrieved\", () => {",
+              " const data = pm.response.json();",
+              " pm.expect(data.id).to.eql(Number(pm.collectionVariables.get(\"order3\")));",
+              " pm.expect(data.orderItems).to.have.lengthOf(2);",
+              " data.orderItems.forEach(x => pm.expect(x.id).to.be.a(\"number\"));",
+              " const a = data.orderItems.find(x => x.product.id === Number(pm.collectionVariables.get(\"productA\")));",
+              " pm.expect(a.quantity).to.eql(2);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Check finite JSON /orders",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/orders"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Readable JSON array\", () => { pm.response.to.have.status(200); pm.expect(pm.response.json()).to.be.an(\"array\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Check finite JSON /products",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/products"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Readable JSON array\", () => { pm.response.to.have.status(200); pm.expect(pm.response.json()).to.be.an(\"array\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Check finite JSON /customers",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/customers"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Readable JSON array\", () => { pm.response.to.have.status(200); pm.expect(pm.response.json()).to.be.an(\"array\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Sort all products by price",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/products/sorted?by=price"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Sort succeeded\", () => pm.response.to.have.status(200));",
+              "pm.test(\"All values sorted ascending, including test products\", () => {",
+              " const data = pm.response.json();",
+              " for (let i=1; i<data.length; i++) pm.expect(Number(data[i-1].price)).to.be.at.most(Number(data[i].price));",
+              " [\"productA\",\"productB\",\"productC\"].forEach(k => pm.expect(data.some(x => x.id === Number(pm.collectionVariables.get(k)))).to.eql(true));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Sort all products by stock",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/products/sorted?by=stock"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Sort succeeded\", () => pm.response.to.have.status(200));",
+              "pm.test(\"All values sorted ascending, including test products\", () => {",
+              " const data = pm.response.json();",
+              " for (let i=1; i<data.length; i++) pm.expect(Number(data[i-1].stock)).to.be.at.most(Number(data[i].stock));",
+              " [\"productA\",\"productB\",\"productC\"].forEach(k => pm.expect(data.some(x => x.id === Number(pm.collectionVariables.get(k)))).to.eql(true));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Add order 1 to BST",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/orders/add-to-priority-tree?orderId={{order0}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"BST insertion succeeded\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Add order 2 to BST",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/orders/add-to-priority-tree?orderId={{order1}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"BST insertion succeeded\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Add order 3 to BST",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/orders/add-to-priority-tree?orderId={{order2}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"BST insertion succeeded\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Add order 4 to BST",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/orders/add-to-priority-tree?orderId={{order3}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"BST insertion succeeded\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "BST inorder including duplicates",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/orders/priority/inorder"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Traversal succeeded\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Ascending priorities with all four inserted orders\", () => {",
+              " const data=pm.response.json();",
+              " pm.expect(data.length).to.be.at.least(4);",
+              " for(let i=1;i<data.length;i++) pm.expect(data[i-1].priorityLevel).to.be.at.most(data[i].priorityLevel);",
+              " const ids=[0,1,2,3].map(i=>Number(pm.collectionVariables.get(\"order\"+i)));",
+              " const own=data.filter(x=>ids.includes(x.id));",
+              " pm.expect(own.map(x=>x.priorityLevel)).to.eql([2,5,5,8]);",
+              " pm.collectionVariables.set(\"treeMin\", data[0].priorityLevel);",
+              " pm.collectionVariables.set(\"treeMax\", data[data.length-1].priorityLevel);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "BST highest",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/orders/priority/highest"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Priority result matches inorder\", () => {",
+              " pm.response.to.have.status(200);",
+              " pm.expect(pm.response.json().priorityLevel).to.eql(Number(pm.collectionVariables.get(\"treeMax\")));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "BST lowest",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/orders/priority/lowest"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Priority result matches inorder\", () => {",
+              " pm.response.to.have.status(200);",
+              " pm.expect(pm.response.json().priorityLevel).to.eql(Number(pm.collectionVariables.get(\"treeMin\")));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reject zero quantity",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/orders",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"customerId\": {{customerId}},\n  \"priorityLevel\": 5,\n  \"orderItems\": [\n    {\n      \"productId\": {{productA}},\n      \"quantity\": 0\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Invalid nested quantity rejected\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reject missing product",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/orders",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"customerId\": {{customerId}},\n  \"priorityLevel\": 5,\n  \"orderItems\": [\n    {\n      \"productId\": -1,\n      \"quantity\": 1\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Missing product rejected\", () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

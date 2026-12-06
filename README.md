@@ -229,6 +229,16 @@ The integration tests verify saved item quantities and foreign keys, separate GE
 
 Passing tests do not establish 100% code coverage, browser end-to-end coverage, or compatibility with every MySQL configuration. MySQL on the student's computer was not exercised by the H2 CI integration run.
 
+## Postman API verification
+
+The local Postman Runner result supplied by the student on December 6, 2026 showed **37 passed assertions, 0 failed, 0 skipped and 0 errors** for the 26-request collection. This is a reported local run, separate from the automated CI results below.
+
+The reusable collection is [postman/Warehouse-API.postman_collection.json](postman/Warehouse-API.postman_collection.json). Import it into Postman, start the local application, and run the entire collection in order. Its default baseUrl is `http://localhost:8083`. It creates one customer, three products, four orders with items and four BST insertions, and leaves those test records in the selected database.
+
+The collection checks order-item persistence and retrieval, finite relationship JSON, ascending price/stock sorting, BST inorder with duplicate priorities, highest/lowest against the full traversal, and rejection of zero quantity or missing products. Existing tree data is allowed; the run should not share its database with concurrent collection executions.
+
+GitHub Actions runs this same collection using **Newman 6.2.1 against an isolated MySQL 8.0 service** after the Java tests and JAR build. The CI database is temporary and does not access the student's local database. Failed Newman assertions or request errors fail the job. Actual request/assertion totals are calculated in the run summary; JSON, JUnit XML and application logs are saved in the `postman-api-reports` artifact for 30 days. The existing Java suite includes H2 integration tests; the API collection adds a separate MySQL-backed verification.
+
 ## GitHub Actions
 
 `.github/workflows/maven.yml` runs on every push, pull request and manual dispatch. It uses Temurin Java 17 with Maven caching and executes:

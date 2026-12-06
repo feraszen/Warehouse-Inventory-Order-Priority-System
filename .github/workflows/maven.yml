@@ -16,6 +16,19 @@ jobs:
   build-and-test:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci_only_password
+          MYSQL_DATABASE: warehouse_ci
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci_only_password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -68,3 +81,78 @@ jobs:
           path: target/*.jar
           if-no-files-found: error
           retention-days: 14
+
+      - name: Set up Node.js for Newman
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Start application against isolated MySQL
+        env:
+          SPRING_DATASOURCE_URL: jdbc:mysql://127.0.0.1:3306/warehouse_ci?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+          SPRING_DATASOURCE_USERNAME: root
+          SPRING_DATASOURCE_PASSWORD: ci_only_password
+          SPRING_JPA_HIBERNATE_DDL_AUTO: create-drop
+          SERVER_PORT: '8083'
+        run: |
+          mkdir -p target/api-reports
+          java -jar target/warehouse-inventory-order-priority-system-1.0.0.jar > target/api-reports/application.log 2>&1 &
+          echo $! > target/api-server.pid
+          for attempt in {1..60}; do
+            if curl --fail --silent --max-time 3 http://localhost:8083/products > /dev/null; then
+              exit 0
+            fi
+            if ! kill -0 "$(cat target/api-server.pid)" 2>/dev/null; then
+              cat target/api-reports/application.log
+              exit 1
+            fi
+            sleep 2
+          done
+          cat target/api-reports/application.log
+          echo "Application did not become ready"
+          exit 1
+
+      - name: Run Postman collection with Newman
+        run: >-
+          npx --yes newman@6.2.1 run postman/Warehouse-API.postman_collection.json
+          --env-var baseUrl=http://localhost:8083
+          --timeout-request 15000
+          --reporters cli,json,junit
+          --reporter-json-export target/api-reports/newman.json
+          --reporter-junit-export target/api-reports/newman.xml
+
+      - name: Summarize Postman results
+        if: always()
+        run: |
+          python3 - <<'PYCODE'
+          import json, os
+          from pathlib import Path
+          report = Path('target/api-reports/newman.json')
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
+              summary.write('\n## Postman / Newman API tests (MySQL)\n\n')
+              if report.exists():
+                  data = json.loads(report.read_text())['run']
+                  summary.write('| Metric | Total | Failed |\n| --- | ---: | ---: |\n')
+                  for key in ('requests', 'assertions'):
+                      stats = data['stats'][key]
+                      summary.write(f"| {key} | {stats['total']} | {stats['failed']} |\n")
+                  summary.write(f"\nRecorded run failures: {len(data['failures'])}\n")
+              else:
+                  summary.write('No Newman report produced. Check setup and application logs.\n')
+          PYCODE
+
+      - name: Stop API server
+        if: always()
+        run: |
+          if [ -f target/api-server.pid ]; then
+            kill "$(cat target/api-server.pid)" 2>/dev/null || true
+          fi
+
+      - name: Upload API reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: postman-api-reports
+          path: target/api-reports/
+          if-no-files-found: warn
+          retention-days: 30
