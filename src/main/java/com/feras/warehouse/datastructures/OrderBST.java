@@ -11,7 +11,7 @@ import java.util.Optional;
  * BST Ordering Rules:
  * - Lower priority → LEFT subtree
  * - Higher priority → RIGHT subtree
- * - Duplicate priorities → RIGHT subtree (per requirements)
+ * - Duplicate priorities → RIGHT subtree (project design choice)
  *
  * This is a manual implementation - NO Java Tree libraries used.
  */
@@ -48,7 +48,7 @@ public class OrderBST {
         if (newPriority < currentPriority) {
             current.setLeft(insertRecursive(current.getLeft(), order));
         }
-        // Higher priority OR duplicate priority → RIGHT (per requirements)
+        // Higher priority OR duplicate priority → RIGHT (project design choice)
         else {
             current.setRight(insertRecursive(current.getRight(), order));
         }

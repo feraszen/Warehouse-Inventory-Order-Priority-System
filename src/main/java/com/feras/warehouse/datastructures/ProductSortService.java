@@ -10,7 +10,8 @@ import java.util.List;
  *
  * Algorithm: Insertion Sort
  * - Time Complexity: O(n^2) worst/average case, O(n) best case (already sorted)
- * - Space Complexity: O(1) auxiliary space
+ * - Total additional space: O(n) for the defensive list copy
+ * - Sorting loop alone: O(1) auxiliary space on the working copy
  * - Stable sort: maintains relative order of equal elements
  *
  * NO built-in sorting methods used (Collections.sort, Arrays.sort, Stream.sorted, etc.)

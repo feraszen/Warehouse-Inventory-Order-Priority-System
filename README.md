@@ -60,6 +60,35 @@ git clone https://github.com/feraszen/Warehouse-Inventory-Order-Priority-System.
 cd Warehouse-Inventory-Order-Priority-System
 ```
 
+### Local MySQL credentials on Windows
+
+From the project root in the VS Code UCRT64 terminal, run:
+
+```bash
+powershell.exe -NoProfile -File scripts/configure-local-mysql.ps1
+```
+
+Enter your existing MySQL username and password when prompted. Password input is hidden. The script creates `config/application-local.properties` on your computer and does not overwrite an existing local file. Spring imports it when launched from the project root. The file is excluded by `.gitignore`; never force-add it or include it in an uploaded ZIP. Java-properties Unicode escapes are an encoding, not encryption. Because this project is inside OneDrive, that local file may still sync through OneDrive; `.gitignore` only prevents normal Git tracking.
+
+Then start normally:
+
+```bash
+mvn spring-boot:run
+```
+
+For manual setup, copy `config/application-local.properties.example` to `config/application-local.properties` and edit your credentials only in the ignored copy. The committed example contains placeholders, not a password.
+
+Verify exclusion without printing credentials:
+
+```bash
+git check-ignore -v config/application-local.properties
+git status --untracked-files=all
+```
+
+A database password was present in earlier commits. Removing it from the current configuration does not remove Git history. If it is still an active password, rotate it on your MySQL server and save the new value locally; this repository update does not change database accounts or other applications sharing that server.
+
+### Alternative: environment variables
+
 Set your own datasource credentials through environment variables. For the Windows UCRT64 / Bash terminal:
 
 ```bash
@@ -70,7 +99,7 @@ export SPRING_DATASOURCE_PASSWORD
 mvn spring-boot:run
 ```
 
-The database user must have the required permissions; alternatively create `warehouse_db` beforehand. Environment variables override values in `application.properties`. Do not put real credentials in commits.
+The database user must have the required permissions; alternatively create `warehouse_db` beforehand. Environment variables override values in `application.properties`. The repository configuration has no embedded database password. Do not put real credentials in commits.
 
 Open:
 - Dashboard: http://localhost:8083/index.html
@@ -262,20 +291,7 @@ See [docs/GITHUB_WORKFLOW.md](docs/GITHUB_WORKFLOW.md) for regular commit/push i
 
 - [THEORY_ANSWERS.md](THEORY_ANSWERS.md): theory answers.
 - [AI Usage Disclosure](#ai-usage-disclosure): disclosure included below.
-- Required demo video: show API calls in **Postman**, BST traversal and sorting results. No verified demo-video link is recorded in this README yet.
-
-## Demo preparation checkpoint
-
-The walkthrough reached successful order creation and retrieval with items, product sorting, and BST inorder results `[2, 5, 5, 8]`. This records the preparation shown in Postman; it does not claim that a completed video has been submitted.
-
-Remaining walkthrough steps:
-1. Show highest priority 8 and lowest priority 2 if not yet captured.
-2. Send **Reject zero quantity** and show expected HTTP 400 plus a passing test.
-3. Send **Reject missing product** and show expected HTTP 404 plus a passing test.
-4. Record the conclusion, save the video, and check its audio and readable responses.
-5. Add the final demo-video link once available.
-
-On resuming, start MySQL if needed and run `mvn spring-boot:run`. SQL data remains after application restart, but BST contents are in memory and must be added again before demonstrating tree results. Saved Postman collection variables may still refer to existing database IDs.
+- The demo video is submitted separately through **Microsoft Teams**. It demonstrates API requests in Postman, BST traversal and sorting results. The video is not stored in this repository; verify the upload in the Teams assignment before completing submission.
 
 ## Troubleshooting
 

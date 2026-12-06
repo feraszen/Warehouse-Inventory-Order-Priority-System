@@ -10,7 +10,7 @@ import lombok.Setter;
  * BST Property:
  * - Lower priority values go to the LEFT
  * - Higher priority values go to the RIGHT
- * - Duplicate priorities go to the RIGHT (as per requirements)
+ * - Duplicate priorities go to the RIGHT (project design choice)
  */
 @Getter
 @Setter

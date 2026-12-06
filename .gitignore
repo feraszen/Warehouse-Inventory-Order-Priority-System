@@ -31,3 +31,7 @@ application-prod.properties
 # Test reports (HTML source files must remain trackable)
 target/surefire-reports/
 target/failsafe-reports/
+
+# Local credentials and locally stored Teams video
+/config/application-local.properties
+/demo/

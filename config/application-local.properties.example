@@ -1,0 +1,4 @@
+# Example only. Copy to config/application-local.properties and edit locally.
+# Environment variables can also override these values.
+spring.datasource.username=YOUR_MYSQL_USER
+spring.datasource.password=YOUR_MYSQL_PASSWORD
