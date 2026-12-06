@@ -40,6 +40,7 @@ com.feras.warehouse
 ├── datastructures      # Custom BST and Sorting implementations
 ├── dto                 # Data Transfer Objects
 ├── exception           # Custom exceptions and global handler
+├── config              # Spring configuration (bean registration)
 ├── validation          # Validation tests
 └── WarehouseInventoryOrderPrioritySystemApplication.java
 ```
@@ -70,7 +71,7 @@ com.feras.warehouse
                              │
                     ┌────────┴────────┐
                     │   @OneToMany    │
-                    │   @ManyToOne    │
+                    │   @ManyToOne     │
                     └─────────────────┘
 ```
 
@@ -89,7 +90,6 @@ com.feras.warehouse
 
 ### OrderNode
 - Contains: `Order order`, `OrderNode left`, `OrderNode right`
-- Immutable after creation (except left/right pointers)
 
 ### OrderBST Operations
 
@@ -119,12 +119,6 @@ Returns orders from **lowest priority to highest priority** (ascending order).
 - **Time Complexity**: O(n²) worst/average, O(n) best (already sorted)
 - **Space Complexity**: O(1) auxiliary
 - **Stable**: Yes - maintains relative order of equal elements
-
-**Why Insertion Sort?**
-- Simple to implement and understand
-- Efficient for small datasets (typical for product catalogs)
-- Stable sort preserves original order for equal prices/stock
-- In-place sorting with minimal memory overhead
 
 ### ProductSortService Methods
 
@@ -169,21 +163,13 @@ spring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver
 spring.jpa.hibernate.ddl-auto=update
 spring.jpa.show-sql=true
 spring.jpa.properties.hibernate.format_sql=true
-spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.MySQLDialect
 
 # Server
 server.port=8080
 ```
 
-### Database Setup
-```sql
-CREATE DATABASE warehouse_db;
--- Tables auto-created by Hibernate (ddl-auto=update)
-```
-
 ## Running the Application
 
-### Using Maven
 ```bash
 # Development
 mvn spring-boot:run
@@ -204,36 +190,46 @@ mvn test
 
 # Run specific test class
 mvn test -Dtest=OrderBSTTest
-
-# Run with coverage
-mvn test jacoco:report
 ```
 
-### Test Categories
-- **BST Tests**: `OrderBSTTest` - insertion, traversal, search, priority finding
-- **Sorting Tests**: `ProductSortServiceTest` - price/stock sorting, edge cases
-- **Service Tests**: `ProductServiceTest`, `OrderServiceTest` - business logic
-- **Controller Tests**: `ProductControllerTest`, `OrderControllerTest` - REST endpoints
-- **Validation Tests**: `ValidationTest` - Jakarta Validation constraints
+### Test Categories (81 tests total)
 
-## GitHub Actions
+| Test Class | Count | Coverage |
+|------------|-------|----------|
+| `OrderBSTTest` | 11 | BST insertion, traversal, search, min/max, duplicates |
+| `ProductSortServiceTest` | 14 | Price/stock sorting, stability, edge cases |
+| `ProductServiceTest` | 10 | Product CRUD business logic |
+| `OrderServiceTest` | 8 | Order creation, validation |
+| `ProductControllerTest` | 9 | REST endpoints, validation |
+| `OrderControllerTest` | 10 | Order + BST endpoints |
+| `ValidationTest` | 19 | All Jakarta Validation constraints |
 
-### CI Pipeline (`.github/workflows/maven.yml`)
+## GitHub Actions CI/CD Pipeline
 
-**Triggers**: Push/PR to main/master
+The project includes a comprehensive GitHub Actions CI/CD pipeline defined in `.github/workflows/maven.yml`.
 
-**Steps**:
-1. Checkout code
-2. Setup JDK 17 (Temurin) with Maven cache
-3. `mvn clean compile` - Verify compilation
-4. `mvn test` - Execute all tests
-5. `mvn package` - Build JAR artifact
-6. Verify build artifacts
+### Pipeline Stages
 
-**Workflow fails if**:
-- Compilation errors
-- Any test fails
-- Build errors
+| Stage | Command | Purpose |
+|-------|---------|---------|
+| 1. Checkout | `actions/checkout@v4` | Fetch repository code |
+| 2. Set up JDK 17 | `actions/setup-java@v4` | Install Temurin JDK 17 with Maven cache |
+| 3. Build | `mvn -B clean compile` | Verify compilation |
+| 4. Test | `mvn -B test` | Execute all 81 JUnit tests |
+| 5. Package | `mvn -B package -DskipTests` | Build JAR artifact |
+| 6. Verify | `ls -la target/*.jar` | Confirm build artifacts exist |
+
+### Pipeline Triggers
+
+- Push to `main` or `master` branch
+- Pull request against `main` or `master`
+
+### Pipeline Guarantees
+
+- **Workflow FAILS** if compilation fails
+- **Workflow FAILS** if any of the 81 tests fail
+- **Workflow FAILS** if packaging fails
+- Runs on Ubuntu latest with 2GB Maven heap
 
 ## API Documentation
 
@@ -246,8 +242,8 @@ mvn test jacoco:report
 | POST | `/products` | Create product |
 | PUT | `/products/{id}` | Update product |
 | DELETE | `/products/{id}` | Delete product |
-| GET | `/products/sorted?by=price` | Get products sorted by price |
-| GET | `/products/sorted?by=stock` | Get products sorted by stock |
+| GET | `/products/sorted?by=price` | Products sorted by price |
+| GET | `/products/sorted?by=stock` | Products sorted by stock |
 
 ### Customers
 
@@ -282,34 +278,21 @@ mvn test jacoco:report
 ```bash
 curl -X POST http://localhost:8080/products \
   -H "Content-Type: application/json" \
-  -d '{
-    "name": "Laptop",
-    "price": 999.99,
-    "stock": 10
-  }'
+  -d '{"name": "Laptop", "price": 999.99, "stock": 10}'
 ```
 
 ### Create Customer
 ```bash
 curl -X POST http://localhost:8080/customers \
   -H "Content-Type: application/json" \
-  -d '{
-    "name": "John Doe",
-    "email": "john@example.com"
-  }'
+  -d '{"name": "John Doe", "email": "john@example.com"}'
 ```
 
 ### Create Order
 ```bash
 curl -X POST http://localhost:8080/orders \
   -H "Content-Type: application/json" \
-  -d '{
-    "customerId": 1,
-    "priorityLevel": 5,
-    "orderItems": [
-      {"productId": 1, "quantity": 2}
-    ]
-  }'
+  -d '{"customerId": 1, "priorityLevel": 5, "orderItems": [{"productId": 1, "quantity": 2}]}'
 ```
 
 ### Add Order to Priority Tree
@@ -371,22 +354,9 @@ curl "http://localhost:8080/products/sorted?by=stock"
   "id": 1,
   "orderDate": "2024-01-15",
   "priorityLevel": 5,
-  "customer": {
-    "id": 1,
-    "name": "John Doe",
-    "email": "john@example.com"
-  },
+  "customer": {"id": 1, "name": "John Doe", "email": "john@example.com"},
   "orderItems": [
-    {
-      "id": 1,
-      "quantity": 2,
-      "product": {
-        "id": 1,
-        "name": "Laptop",
-        "price": 999.99,
-        "stock": 10
-      }
-    }
+    {"id": 1, "quantity": 2, "product": {"id": 1, "name": "Laptop", "price": 999.99, "stock": 10}}
   ]
 }
 ```
@@ -394,14 +364,14 @@ curl "http://localhost:8080/products/sorted?by=stock"
 ### Inorder Traversal Response
 ```json
 [
-  {"id": 3, "priorityLevel": 1, ...},
-  {"id": 1, "priorityLevel": 3, ...},
-  {"id": 2, "priorityLevel": 7, ...},
-  {"id": 4, "priorityLevel": 10, ...}
+  {"id": 3, "priorityLevel": 1},
+  {"id": 1, "priorityLevel": 3},
+  {"id": 2, "priorityLevel": 7},
+  {"id": 4, "priorityLevel": 10}
 ]
 ```
 
-### Error Response
+### Validation Error Response
 ```json
 {
   "timestamp": "2024-01-15T10:30:00",
@@ -434,15 +404,16 @@ Warehouse-Inventory-Order-Priority-System/
 │   │   │   ├── datastructures/          # BST & Sorting
 │   │   │   ├── dto/                     # Data Transfer Objects
 │   │   │   ├── exception/               # Exceptions & handler
+│   │   │   ├── config/                  # Bean configuration
 │   │   │   └── WarehouseInventoryOrderPrioritySystemApplication.java
 │   │   └── resources/
 │   │       └── application.properties   # Configuration
 │   └── test/
 │       └── java/com/feras/warehouse/
-│           ├── controller/              # Controller tests
-│           ├── service/                 # Service tests
-│           ├── datastructures/          # BST & Sorting tests
-│           └── validation/              # Validation tests
+│           ├── controller/              # Controller tests (19)
+│           ├── service/                 # Service tests (18)
+│           ├── datastructures/          # BST & Sorting tests (25)
+│           └── validation/              # Validation tests (19)
 └── target/                              # Build output
 ```
 
